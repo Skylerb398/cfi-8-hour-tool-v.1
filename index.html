@@ -1,0 +1,2125 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a1120">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="CFI Planner">
+<meta name="application-name" content="CFI Planner">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<title>CFI Flight Instruction Planner — Rolling 24-Hour Calculator</title>
+<style>
+:root{
+  --bg:#0a1120; --panel:#0f1a2e; --panel2:#0c1526; --raised:#14213a; --lane:rgba(255,255,255,.025);
+  --line:#1e2d4a; --line2:#2b3e63; --text:#e7eef9; --muted:#8b9cbb;
+  --accent:#38bdf8; --accent-ink:#04131f; --green:#22c55e; --yellow:#eab308; --orange:#f97316; --red:#ef4444;
+  --purple:#a78bfa; --amber:#f59e0b; --completed:#3b82f6; --scheduled:#14b8a6; --expired:#64748b;
+  --win:rgba(56,189,248,.11); --grid:rgba(255,255,255,.035); --grid2:rgba(255,255,255,.085); --dayline:rgba(148,177,224,.55);
+  --redtint:rgba(239,68,68,.12); --shadow:0 1px 0 rgba(255,255,255,.03) inset,0 10px 30px rgba(0,0,0,.28);
+  --radius:14px; color-scheme:dark;
+}
+[data-theme=light]{
+  --bg:#eef2f8; --panel:#ffffff; --panel2:#f8fafd; --raised:#eef3fa; --lane:rgba(15,40,80,.03);
+  --line:#dbe3ef; --line2:#c3cfe2; --text:#0e1a2c; --muted:#56667f;
+  --accent:#0284c7; --accent-ink:#ffffff; --green:#16a34a; --yellow:#ca8a04; --orange:#ea580c; --red:#dc2626;
+  --purple:#7c3aed; --amber:#d97706; --completed:#2563eb; --scheduled:#0d9488; --expired:#94a3b8;
+  --win:rgba(2,132,199,.09); --grid:rgba(15,40,80,.04); --grid2:rgba(15,40,80,.09); --dayline:rgba(30,60,110,.45);
+  --redtint:rgba(220,38,38,.09); --shadow:0 1px 2px rgba(16,24,40,.06),0 6px 20px rgba(16,24,40,.06); color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+.mono,.v,td.num{font-variant-numeric:tabular-nums}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{margin:0;letter-spacing:.01em}
+a{color:var(--accent)}
+.topbar{position:sticky;top:0;z-index:20;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:max(12px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) 12px max(22px,env(safe-area-inset-left));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.brand{display:flex;gap:12px;align-items:center;min-width:0}
+.logo{width:38px;height:38px;flex:none}
+.brand h1{font-size:17px;font-weight:750}
+.brand h1 span{color:var(--muted);font-weight:500}
+.brand .sub{font-size:12px;color:var(--muted)}
+.top-controls{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.ctl{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.ctl select{text-transform:none;letter-spacing:0;font-size:13px;max-width:220px}
+main{max-width:1440px;margin:0 auto;padding:18px max(22px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px;min-width:0}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.card-head h2{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
+.card-head h2 .badge{font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+select,input[type=text],input[type=number],input[type=date],input[type=time],input:not([type]),textarea{background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:6px 9px;min-height:34px;outline:none}
+select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+textarea{resize:vertical;width:100%}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line2);background:var(--raised);border-radius:8px;padding:6px 11px;min-height:34px;cursor:pointer;font-weight:600;font-size:13px;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--red);border-color:color-mix(in srgb,var(--red) 45%,var(--line2))}
+.btn.danger.solid{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.sm{min-height:28px;padding:3px 8px;font-size:12px}
+.btn.active{background:color-mix(in srgb,var(--accent) 18%,var(--raised));border-color:var(--accent);color:var(--accent)}
+.btn-group{display:inline-flex}
+.btn-group .btn{border-radius:0;margin-left:-1px}
+.btn-group .btn:first-child{border-radius:8px 0 0 8px;margin-left:0}
+.btn-group .btn:last-child{border-radius:0 8px 8px 0}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--muted);white-space:nowrap}
+.badge.green{color:var(--green);border-color:color-mix(in srgb,var(--green) 45%,transparent);background:color-mix(in srgb,var(--green) 10%,transparent)}
+.badge.yellow{color:var(--yellow);border-color:color-mix(in srgb,var(--yellow) 45%,transparent);background:color-mix(in srgb,var(--yellow) 10%,transparent)}
+.badge.orange{color:var(--orange);border-color:color-mix(in srgb,var(--orange) 45%,transparent);background:color-mix(in srgb,var(--orange) 10%,transparent)}
+.badge.red{color:var(--red);border-color:color-mix(in srgb,var(--red) 45%,transparent);background:color-mix(in srgb,var(--red) 10%,transparent)}
+.badge.purple{color:var(--purple);border-color:color-mix(in srgb,var(--purple) 45%,transparent)}
+.badge.amber{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 45%,transparent);background:color-mix(in srgb,var(--amber) 10%,transparent)}
+.badge.blue{color:var(--completed);border-color:color-mix(in srgb,var(--completed) 45%,transparent)}
+.badge.teal{color:var(--scheduled);border-color:color-mix(in srgb,var(--scheduled) 45%,transparent)}
+/* dashboard */
+.dash{display:grid;grid-template-columns:230px 1fr;gap:18px;align-items:center}
+.gauge-box{display:flex;flex-direction:column;align-items:center;gap:6px}
+#gauge{width:200px;height:200px}
+.g-track{fill:none;stroke:var(--line);stroke-width:16}
+.g-arc{fill:none;stroke-width:16;stroke-linecap:round;transform:rotate(-90deg);transform-origin:100px 100px;transition:stroke-dasharray .12s linear,stroke .2s}
+.g-over{fill:none;stroke:var(--red);stroke-width:5;stroke-linecap:round;transform:rotate(-90deg);transform-origin:100px 100px}
+.g-arc.green{stroke:var(--green)}.g-arc.yellow{stroke:var(--yellow)}.g-arc.orange{stroke:var(--orange)}.g-arc.red{stroke:var(--red)}
+.g-val{font:800 38px system-ui,sans-serif;fill:var(--text);text-anchor:middle;font-variant-numeric:tabular-nums}
+.g-sub{font:600 11px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.g-status{font-weight:800;font-size:12px;letter-spacing:.06em;padding:4px 12px;border-radius:999px}
+.g-status.green{color:var(--green);background:color-mix(in srgb,var(--green) 12%,transparent)}
+.g-status.yellow{color:var(--yellow);background:color-mix(in srgb,var(--yellow) 12%,transparent)}
+.g-status.orange{color:var(--orange);background:color-mix(in srgb,var(--orange) 14%,transparent)}
+.g-status.red{color:var(--red);background:color-mix(in srgb,var(--red) 14%,transparent)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:10px 12px;border-left:3px solid var(--line2);min-width:0}
+.stat .k{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700}
+.stat .v{font-size:19px;font-weight:780;margin-top:2px;line-height:1.2;overflow-wrap:anywhere}
+.stat .s{font-size:12px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+.stat.green{border-left-color:var(--green)}.stat.yellow{border-left-color:var(--yellow)}.stat.orange{border-left-color:var(--orange)}.stat.red{border-left-color:var(--red)}.stat.accent{border-left-color:var(--accent)}
+.stat.red .v{color:var(--red)}
+.whatif-badge{font-size:11px;font-weight:700;color:var(--amber)}
+/* timeline */
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin:0 0 10px}
+.legend i{display:inline-block;width:18px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+.lg-count{background:var(--completed)}
+.lg-sched{background:var(--scheduled)}
+.lg-future{background:color-mix(in srgb,var(--completed) 30%,transparent);border:1px dashed var(--completed)}
+.lg-exp{background:repeating-linear-gradient(135deg,var(--expired) 0 2px,transparent 2px 5px);opacity:.8}
+.lg-ground{background:repeating-linear-gradient(135deg,var(--purple) 0 2px,transparent 2px 5px)}
+.lg-cancel{background:var(--expired);height:4px!important;vertical-align:2px!important}
+.lg-wi{border:2px dashed var(--amber)}
+.lg-viol{background:repeating-linear-gradient(135deg,var(--red) 0 2px,transparent 2px 5px)}
+.lg-win{background:var(--win);border:1px solid var(--accent)}
+#scroller{position:relative;overflow-x:auto;overflow-y:hidden;border:1px solid var(--line);border-radius:10px;background:var(--panel2);outline:none;scrollbar-width:thin}
+#scroller:focus-visible{border-color:var(--accent)}
+#spacer{position:relative}
+#stage{position:sticky;left:0;top:0}
+#tl,#gr{display:block;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#gr{border-top:1px solid var(--line)}
+.tip{position:absolute;z-index:5;pointer-events:none;background:var(--panel);border:1px solid var(--line2);border-radius:8px;padding:7px 9px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:300px;line-height:1.4}
+.tip b{font-weight:700}
+.slider-row{display:flex;align-items:center;gap:10px;margin-top:10px}
+.slider-row input[type=range]{flex:1}
+input[type=range]{accent-color:var(--accent);height:28px;cursor:pointer}
+.sel-row{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin-top:8px;font-size:13px}
+.sel-row .jump{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.hint{font-size:12px;color:var(--muted);flex-basis:100%}
+.empty-hint{position:absolute;left:50%;top:118px;transform:translate(-50%,-50%);background:var(--panel);border:1px dashed var(--line2);padding:10px 14px;border-radius:10px;font-size:13px;color:var(--muted);white-space:nowrap;z-index:3}
+/* forms */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.form-grid label,.fld{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--muted);min-width:0}
+.form-grid label input,.form-grid label select,.form-grid label textarea{color:var(--text);font-weight:400;font-size:14px;width:100%}
+.span2{grid-column:1/-1}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dur-in{display:flex;gap:6px;align-items:center}
+.dur-in input{width:70px}
+.result{margin-top:14px;border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.result .big{font-size:18px;font-weight:780}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;font-weight:650}
+.msg{padding:8px 10px;border-radius:8px;font-size:13px;border:1px solid var(--line);background:var(--panel2)}
+.msg.good{border-color:color-mix(in srgb,var(--green) 40%,transparent);background:color-mix(in srgb,var(--green) 9%,transparent)}
+.msg.bad{border-color:color-mix(in srgb,var(--red) 40%,transparent);background:color-mix(in srgb,var(--red) 9%,transparent)}
+.msg.warn{border-color:color-mix(in srgb,var(--amber) 45%,transparent);background:color-mix(in srgb,var(--amber) 9%,transparent)}
+.msg.info{border-color:color-mix(in srgb,var(--accent) 35%,transparent)}
+.msg .btn{margin:4px 6px 0 0}
+.alts{display:flex;flex-direction:column;gap:6px}
+.alt{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:13px;flex-wrap:wrap}
+.switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:650}
+.switch input{width:38px;height:22px;appearance:none;-webkit-appearance:none;background:var(--line2);border-radius:999px;position:relative;cursor:pointer;transition:background .15s;flex:none;margin:0}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.switch input:checked{background:var(--amber)}
+.switch input:checked::after{left:19px}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+/* log */
+.filters{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;margin-bottom:10px}
+.filters .fld{font-size:11px}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:1080px;font-size:13px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{background:var(--raised);font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;white-space:nowrap;position:sticky;top:0}
+th[data-sort]{cursor:pointer;user-select:none}
+th[data-sort]:hover{color:var(--text)}
+th .arrow{color:var(--accent)}
+tbody tr:hover{background:color-mix(in srgb,var(--accent) 5%,transparent)}
+tr.row-viol{background:color-mix(in srgb,var(--red) 10%,transparent)}
+tr.row-viol td:first-child{box-shadow:inset 3px 0 0 var(--red)}
+tr.row-invalid td:first-child{box-shadow:inset 3px 0 0 var(--amber)}
+tr.row-nc{opacity:.72}
+td.num{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:nowrap}
+.stu{font-weight:700}
+.subt{font-size:11.5px;color:var(--muted);display:flex;gap:5px;flex-wrap:wrap;margin-top:2px;align-items:center}
+.actions{white-space:nowrap}
+.actions .btn{margin-right:3px}
+.linklike{background:none;border:none;padding:0;color:var(--accent);cursor:pointer;font-weight:650;text-align:left}
+.linklike:hover{text-decoration:underline}
+td:first-child .linklike{white-space:nowrap}
+/* tests */
+.tests{display:flex;flex-direction:column;gap:5px;max-height:420px;overflow:auto;padding-right:4px}
+.test{display:grid;grid-template-columns:22px 1fr;gap:6px;font-size:12.5px;padding:6px 8px;border-radius:8px;background:var(--panel2);border:1px solid var(--line)}
+.test .ok{color:var(--green);font-weight:800}.test .no{color:var(--red);font-weight:800}
+.test .d{color:var(--muted);font-size:11.5px}
+/* dialogs */
+dialog{border:1px solid var(--line2);border-radius:16px;background:var(--panel);color:var(--text);padding:0;max-width:min(640px,calc(100vw - 24px));width:100%;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+dialog::backdrop{background:rgba(3,8,18,.6);backdrop-filter:blur(2px)}
+.dlg{padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.dlg h3{font-size:17px}
+.dlg-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.calc-line{font-size:13px;padding:8px 10px;border-radius:8px;background:var(--panel2);border:1px solid var(--line)}
+.msgs{display:flex;flex-direction:column;gap:6px}
+#toasts{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:100;align-items:center;pointer-events:none}
+.toast{background:var(--panel);border:1px solid var(--line2);border-left:4px solid var(--accent);border-radius:10px;padding:9px 14px;box-shadow:0 12px 30px rgba(0,0,0,.35);font-size:13px;pointer-events:auto;max-width:min(560px,calc(100vw - 30px))}
+.toast.good{border-left-color:var(--green)}.toast.bad{border-left-color:var(--red)}.toast.warn{border-left-color:var(--amber)}
+footer{font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;line-height:1.55}
+footer strong{color:var(--text)}
+@media (max-width:1100px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){
+  .dash{grid-template-columns:1fr}
+  .grid2{grid-template-columns:1fr}
+  main{padding:12px max(10px,env(safe-area-inset-right)) max(30px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));gap:12px}
+  .topbar{padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left));position:static;gap:10px}
+  .top-controls{width:100%}
+  .ctl{flex:1;min-width:0}
+  .ctl select{max-width:none;width:100%}
+  .card{padding:12px}
+}
+@media (max-width:520px){
+  .stats{grid-template-columns:1fr 1fr;gap:8px}
+  .stat .v{font-size:16px}
+  #gauge{width:160px;height:160px}
+  .brand .sub{font-size:11px}
+  .brand h1{font-size:15px}
+  .form-grid{grid-template-columns:1fr}
+  .brand h1 span{display:none}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20" r="18" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+      <path d="M20 20 L20 8" stroke="var(--muted)" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M20 20 L28 25" stroke="var(--muted)" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M6 30 L34 14 L32 12 L22 15 L13 9 L10 10.5 L16 17.5 L10 21 L7 19.5 L5.5 20.5 L8.5 24 Z" fill="var(--accent)" opacity=".9" transform="translate(2 4) scale(.8)"/>
+    </svg>
+    <div>
+      <h1>CFI Flight Instruction Planner <span>— Rolling 24-Hour Calculator</span></h1>
+      <div class="sub">14 CFR §61.195(a) · no more than 8 hours of flight training in any 24 consecutive hours</div>
+    </div>
+  </div>
+  <div class="top-controls">
+    <label class="ctl"><span>Time zone</span><select id="tzSel" aria-label="Time zone"></select></label>
+    <label class="ctl"><span>Clock</span><select id="fmtSel"><option value="24h">24-hour (14:30)</option><option value="mil">Military (1430)</option><option value="12h">12-hour (2:30 PM)</option></select></label>
+    <button class="btn" id="themeBtn" title="Toggle dark / light mode">◐ <span id="themeLbl">Light</span></button>
+  </div>
+</header>
+
+<main>
+  <!-- DASHBOARD -->
+  <section class="card dash" aria-label="Live compliance dashboard">
+    <div class="gauge-box">
+      <svg id="gauge" viewBox="0 0 200 200" role="img" aria-label="Rolling 24-hour total gauge">
+        <circle cx="100" cy="100" r="78" class="g-track"/>
+        <circle cx="100" cy="100" r="78" id="gArc" class="g-arc green"/>
+        <circle cx="100" cy="100" r="93" id="gOver" class="g-over"/>
+        <text x="100" y="100" id="gVal" class="g-val">0:00</text>
+        <text x="100" y="122" class="g-sub">of 8:00 hours</text>
+        <text x="100" y="137" class="g-sub">rolling 24 h</text>
+      </svg>
+      <div class="g-status green" id="gStatus">WITHIN LIMIT</div>
+      <div class="whatif-badge" id="wiBadge" hidden>◆ Including what-if flight</div>
+    </div>
+    <div class="stats">
+      <div class="stat accent" id="tSel"><div class="k">Selected date &amp; time</div><div class="v"></div><div class="s"></div></div>
+      <div class="stat" id="tRoll"><div class="k">Rolling 24-hour total</div><div class="v"></div><div class="s"></div></div>
+      <div class="stat" id="tRem"><div class="k">Remaining available</div><div class="v"></div><div class="s"></div></div>
+      <div class="stat" id="tDay"><div class="k">Calendar-day total</div><div class="v"></div><div class="s"></div></div>
+      <div class="stat" id="tMax"><div class="k">Max continuous from selected time</div><div class="v"></div><div class="s"></div></div>
+      <div class="stat" id="tEarly"><div class="k">Earliest available for another flight</div><div class="v"></div><div class="s"></div></div>
+      <div class="stat" id="tExp"><div class="k">Next expiration of prior instruction</div><div class="v"></div><div class="s"></div></div>
+      <div class="stat" id="tViol"><div class="k">First projected violation</div><div class="v"></div><div class="s"></div></div>
+    </div>
+  </section>
+
+  <!-- TIMELINE + GRAPH -->
+  <section class="card" id="tlCard" aria-label="Instruction timeline">
+    <div class="card-head">
+      <h2>Instruction Timeline <span class="badge" id="violCount"></span></h2>
+      <div class="toolbar">
+        <div class="btn-group" aria-label="Navigate">
+          <button class="btn" data-nav="-24" title="Back 24 hours">« 24h</button>
+          <button class="btn" data-nav="-6" title="Back 6 hours">‹ 6h</button>
+          <button class="btn" id="nowBtn" title="Return to the current time">⦿ Now</button>
+          <button class="btn" data-nav="6" title="Forward 6 hours">6h ›</button>
+          <button class="btn" data-nav="24" title="Forward 24 hours">24h »</button>
+        </div>
+        <div class="btn-group" id="zoomGroup" aria-label="Zoom">
+          <button class="btn" data-zoom="12">12h</button><button class="btn" data-zoom="24">24h</button><button class="btn" data-zoom="48">48h</button><button class="btn" data-zoom="72">72h</button>
+        </div>
+        <button class="btn primary" data-add>+ Add flight</button>
+      </div>
+    </div>
+    <div class="legend">
+      <span><i class="lg-count"></i>Completed · counting in window</span>
+      <span><i class="lg-sched"></i>Scheduled · counting in window</span>
+      <span><i class="lg-future"></i>After selected time</span>
+      <span><i class="lg-exp"></i>Expired (outside window)</span>
+      <span><i class="lg-win"></i>Rolling 24-h window</span>
+      <span><i class="lg-viol"></i>Over 8 h</span>
+      <span><i class="lg-ground"></i>Ground-only (not counted)</span>
+      <span><i class="lg-cancel"></i>Canceled (not counted)</span>
+      <span><i class="lg-wi"></i>What-if</span>
+    </div>
+    <div id="scroller" tabindex="0" aria-label="Scrollable timeline. Use arrow keys to move the selected time.">
+      <div id="spacer"><div id="stage">
+        <canvas id="tl"></canvas>
+        <canvas id="gr"></canvas>
+        <div id="tip" class="tip" hidden></div>
+        <div id="emptyHint" class="empty-hint" hidden>No sessions yet — use <b>+ Add flight</b> or <b>Load example schedule</b></div>
+      </div></div>
+    </div>
+    <div class="slider-row">
+      <span class="small muted mono" id="slMin"></span>
+      <input type="range" id="selSlider" min="0" max="1" step="1" aria-label="Selected time slider">
+      <span class="small muted mono" id="slMax"></span>
+    </div>
+    <div class="sel-row">
+      <div>Selected: <b id="selReadout" class="mono"></b></div>
+      <div class="jump"><span class="muted">Jump to</span><input type="date" id="jumpDate" aria-label="Jump date"><input type="time" id="jumpTime" step="60" aria-label="Jump time"><button class="btn" id="jumpBtn">Go</button></div>
+      <div class="hint">Drag the blue handle, the ruler, or the slider to move the selected time. Click the timeline or graph to place it. Drag the background (or swipe) to scroll. Double-click a flight to edit it, or double-click empty space to add one. With the timeline focused, ←/→ moves 15 min (Shift: 1 h, Alt: 1 min). The graph is drawn through every breakpoint, so no peak is missed.</div>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <!-- FINDER -->
+    <section class="card" id="finderCard" aria-label="Find earliest available flight">
+      <div class="card-head"><h2>Find Earliest Available Flight</h2></div>
+      <div class="form-grid">
+        <label>Student name<input type="text" id="fdStudent" list="studentList" placeholder="e.g. Student E" maxlength="80"></label>
+        <div class="fld">Desired flight duration<div class="dur-in"><input type="number" id="fdH" min="0" max="8" value="2" aria-label="Hours"> h <input type="number" id="fdM" min="0" max="59" step="5" value="0" aria-label="Minutes"> min</div></div>
+        <label>Preferred start date<input type="date" id="fdDate"></label>
+        <label>Preferred start time<input type="time" id="fdTime" step="60"></label>
+        <label>Minimum turnaround between students (min)<input type="number" id="fdTurn" min="0" max="600" step="5" value="0"></label>
+        <div class="fld">&nbsp;<button class="btn" id="fdUseSel" type="button">Use selected time</button></div>
+      </div>
+      <div class="row" style="margin-top:12px"><button class="btn primary" id="fdGo">Find Earliest Available Flight</button></div>
+      <div id="fdOut"></div>
+    </section>
+
+    <!-- WHAT-IF -->
+    <section class="card" id="wiCard" aria-label="What-if scheduling">
+      <div class="card-head">
+        <h2>What-If Scheduling</h2>
+        <label class="switch"><input type="checkbox" id="wiOn"> <span>Show proposed flight</span></label>
+      </div>
+      <p class="small muted" style="margin:0 0 10px">A temporary flight that is never saved to your log. Drag the amber block on the timeline to move it, or drag its right edge to resize it.</p>
+      <div class="form-grid">
+        <label>Label / student<input type="text" id="wiStudent" maxlength="80"></label>
+        <div class="fld">Duration: <b id="wiDurLbl" class="mono"></b><input type="range" id="wiDur" min="5" max="600" step="5" aria-label="What-if duration"></div>
+        <label>Start date<input type="date" id="wiDate"></label>
+        <label>Start time<input type="time" id="wiTime" step="60"></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn sm" id="wiDurMinus">− 5 min</button><button class="btn sm" id="wiDurPlus">+ 5 min</button>
+        <button class="btn sm" id="wiAtSel">Place at selected time</button>
+        <button class="btn sm primary" id="wiAdd">Add to schedule</button>
+      </div>
+      <div id="wiOut" class="result"></div>
+    </section>
+  </div>
+
+  <!-- LOG -->
+  <section class="card" id="logCard" aria-label="Flight log">
+    <div class="card-head">
+      <h2>Flight Log <span class="badge" id="logCount"></span></h2>
+      <div class="toolbar"><button class="btn primary" data-add>+ Add flight</button></div>
+    </div>
+    <div class="filters">
+      <label class="fld">From date<input type="date" id="flFrom"></label>
+      <label class="fld">To date<input type="date" id="flTo"></label>
+      <label class="fld">Student<select id="flStudent"><option value="">All students</option></select></label>
+      <label class="fld">Compliance<select id="flStatus">
+        <option value="">All</option><option value="compliant">Compliant (incl. at limit)</option><option value="limit">At limit (exactly 8:00)</option><option value="viol">Violations</option><option value="nc">Not counted (ground / canceled)</option><option value="invalid">Invalid / overlapping</option>
+      </select></label>
+      <button class="btn" id="flClear">Clear filters</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th data-sort="start">Date</th><th data-sort="student">Student</th><th data-sort="startT">Start</th><th data-sort="end">End</th><th data-sort="dur">Duration</th>
+          <th data-sort="dep">Rolling @ departure</th><th data-sort="endT">Rolling @ completion</th><th data-sort="max">Max during flight</th><th data-sort="status">Compliance</th><th>Actions</th>
+        </tr></thead>
+        <tbody id="logBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <section class="card" aria-label="Data and settings">
+      <div class="card-head"><h2>Data &amp; Settings</h2></div>
+      <div class="row">
+        <button class="btn" id="exportBtn">⭳ Export CSV</button>
+        <button class="btn" id="copyCsvBtn">Copy CSV</button>
+        <label class="btn" for="importFile" style="cursor:pointer">⭱ Import CSV</label>
+        <input type="file" id="importFile" accept=".csv,text/csv,text/plain" hidden>
+        <select id="importMode" aria-label="Import mode"><option value="append">Import: append</option><option value="replace">Import: replace all</option></select>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="exampleBtn">Load example schedule</button>
+        <button class="btn danger" id="clearBtn">Clear all…</button>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <label class="fld">Drag snapping<select id="snapSel"><option value="1">1 minute</option><option value="5">5 minutes</option><option value="15">15 minutes</option></select></label>
+      </div>
+      <p class="small muted" style="margin:12px 0 0">Your flights are saved in this browser (local storage) and never leave your device. Times are stored as absolute instants, so durations use actual elapsed time across daylight-saving changes, and switching the display time zone never changes when a flight happened. CSV columns: <span class="mono">student, date, start, end_date, end, duration_hours, type, status, aircraft, notes, start_utc, end_utc, time_zone</span>. On import, <span class="mono">start_utc/end_utc</span> win if present; otherwise date/start/end are read in the row's time zone (or the selected one). Times like 0800, 08:00, or 8:00 AM all work.</p>
+    </section>
+    <section class="card" aria-label="Calculation verification tests">
+      <div class="card-head"><h2>Calculation Verification <span class="badge" id="testSummary"></span></h2><button class="btn sm" id="testBtn">Run tests</button></div>
+      <p class="small muted" style="margin:0 0 8px">These are the required §9 test cases, run against the same engine the app uses. They use fixed America/Chicago dates and don't touch your saved data.</p>
+      <div class="tests" id="testList"></div>
+    </section>
+  </div>
+
+  <footer>
+    <strong>Regulatory reference:</strong> 14 CFR §61.195(a), Hours of training: “In any 24-consecutive-hour period, a flight instructor may not conduct more than 8 hours of flight training.” This tool treats the limit as a continuously rolling 24-hour window, not a calendar day. For every session it counts only the portion inside the window: MAX(0, MIN(end, t) − MAX(start, t − 24 h)). Exactly 8:00 is permitted, and anything above 8:00 is flagged.<br>
+    <strong>Disclaimer:</strong> This application is a planning aid based solely on the flight instruction times you enter. It is not a determination of compliance with all FAA regulations, school or operator policies, Part 141/135 or other operating rules, duty and rest requirements, or instructor fitness requirements (including IMSAFE and §61.53/§91.17 considerations). You are responsible for what counts as flight training in your logbook, for accurate entries, and for verifying compliance with the current regulations and your school's procedures.
+  </footer>
+</main>
+
+<datalist id="studentList"></datalist>
+
+<dialog id="fDlg">
+  <form class="dlg" id="fForm" method="dialog" novalidate>
+    <h3 id="fTitle">Add flight</h3>
+    <div class="form-grid">
+      <label>Student name *<input type="text" id="fStudent" list="studentList" maxlength="80" autocomplete="off"></label>
+      <label>Aircraft / tail number<input type="text" id="fAircraft" maxlength="30" placeholder="optional"></label>
+      <label>Session type<select id="fType"><option value="flight">Flight training (counts)</option><option value="ground">Ground-only (does not count)</option></select></label>
+      <label>Status<select id="fStatus"><option value="scheduled">Scheduled</option><option value="completed">Completed</option><option value="canceled">Canceled (does not count)</option></select></label>
+      <label>Start date<input type="date" id="fSDate"></label>
+      <label>Instruction start time<input type="time" id="fSTime" step="60"></label>
+      <label>End date<input type="date" id="fEDate"></label>
+      <label>Instruction end time<input type="time" id="fETime" step="60"></label>
+      <label class="span2">Notes<textarea id="fNotes" rows="2" maxlength="500" placeholder="optional"></textarea></label>
+    </div>
+    <div class="small muted" id="fTzNote"></div>
+    <div class="calc-line" id="fDur"></div>
+    <div class="msgs" id="fMsgs"></div>
+    <div class="dlg-actions">
+      <button type="button" class="btn" id="fCancel">Cancel</button>
+      <button type="button" class="btn" id="fSaveAnother">Save &amp; add another</button>
+      <button type="button" class="btn primary" id="fSave">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="cDlg">
+  <div class="dlg">
+    <h3 id="cTitle">Confirm</h3>
+    <div id="cMsg"></div>
+    <div class="dlg-actions"><button class="btn" id="cNo">Cancel</button><button class="btn danger solid" id="cYes">Confirm</button></div>
+  </div>
+</dialog>
+
+<dialog id="csvDlg">
+  <div class="dlg">
+    <h3>CSV export</h3>
+    <p class="small muted" style="margin:0">If the download didn't start, copy this text into a .csv file.</p>
+    <textarea id="csvText" rows="12" class="mono" spellcheck="false"></textarea>
+    <div class="dlg-actions"><button class="btn" id="csvCopy">Copy to clipboard</button><button class="btn primary" id="csvClose">Close</button></div>
+  </div>
+</dialog>
+
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+/* =====================================================================
+   CALCULATION ENGINE — pure functions, no DOM.
+   All instants are UTC epoch milliseconds (integers). The rolling total
+   R(t) = SUM over counted sessions of
+          MAX(0, MIN(end, t) - MAX(start, t - 24h))
+   is a continuous piecewise-linear function whose breakpoints are every
+   session start, end, start+24h and end+24h. The engine builds R exactly
+   from those breakpoints, so maxima/crossings are found analytically —
+   never by hourly or 15-minute sampling.
+   ===================================================================== */
+const MIN = 60000, HOUR = 3600000, DAY = 86400000, LIMIT = 8 * HOUR;
+
+function ovl(a, b, c, d) { const v = Math.min(b, d) - Math.max(a, c); return v > 0 ? v : 0; }
+function finite(f) { return Number.isFinite(f.start) && Number.isFinite(f.end); }
+/* Counts toward §61.195(a): flight training, not canceled, positive length */
+function countsTowardLimit(f) { return f.type !== 'ground' && f.status !== 'canceled' && finite(f) && f.end > f.start; }
+/* Occupies the instructor (used for overlap / turnaround checks) */
+function isActiveSession(f) { return f.status !== 'canceled' && finite(f) && f.end > f.start; }
+/* Direct (brute-force) formula — used to cross-check the piecewise engine */
+function directTotal(ivs, t) { let s = 0; for (const iv of ivs) s += ovl(iv.start, iv.end, t - DAY, t); return s; }
+
+class Rolling {
+  constructor(intervals) {
+    const ev = new Map();
+    const add = (t, d) => ev.set(t, (ev.get(t) || 0) + d);
+    this.intervals = [];
+    for (const iv of intervals) {
+      if (!(iv.end > iv.start)) continue;
+      this.intervals.push(iv);
+      add(iv.start, 1); add(iv.end, -1); add(iv.start + DAY, -1); add(iv.end + DAY, 1);
+    }
+    const ts = [...ev.keys()].sort((a, b) => a - b);
+    this.bp = []; this.val = []; this.slope = [];
+    let v = 0, s = 0, prev = null;
+    for (const t of ts) {
+      if (prev !== null) v += s * (t - prev);
+      s += ev.get(t);
+      this.bp.push(t); this.val.push(v); this.slope.push(s);
+      prev = t;
+    }
+  }
+  /* largest k with bp[k] <= x, or -1 */
+  idx(x) {
+    const bp = this.bp; let lo = 0, hi = bp.length - 1, r = -1;
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (bp[m] <= x) { r = m; lo = m + 1; } else hi = m - 1; }
+    return r;
+  }
+  at(x) { const k = this.idx(x); if (k < 0) return 0; return this.val[k] + this.slope[k] * (x - this.bp[k]); }
+  slopeAfter(x) { const k = this.idx(x); return k < 0 ? 0 : this.slope[k]; }
+  /* exact maximum of R on [a,b] */
+  max(a, b) {
+    let best = this.at(a), at = a;
+    const vb = this.at(b); if (vb > best) { best = vb; at = b; }
+    for (let k = this.idx(a) + 1; k < this.bp.length && this.bp[k] < b; k++) {
+      if (this.val[k] > best) { best = this.val[k]; at = this.bp[k]; }
+    }
+    return { value: best, at };
+  }
+  peak() { let p = 0; for (const v of this.val) if (v > p) p = v; return p; }
+  /* every maximal interval where R(t) > 8h. start = last instant at exactly 8h
+     ("exceeds immediately after start"), end = first instant back at 8h. */
+  violations() {
+    const out = [], { bp, val, slope } = this; let cur = null;
+    for (let k = 0; k < bp.length - 1; k++) {
+      const t0 = bp[k], t1 = bp[k + 1], v0 = val[k], v1 = val[k + 1], s = slope[k];
+      if (!cur) {
+        if (v0 > LIMIT) cur = { start: t0, peak: v0, peakAt: t0 };
+        else if (v1 > LIMIT) cur = { start: t0 + (LIMIT - v0) / s, peak: v1, peakAt: t1 };
+      }
+      if (cur) {
+        if (v1 > cur.peak) { cur.peak = v1; cur.peakAt = t1; }
+        if (v1 <= LIMIT) { cur.end = (v0 > LIMIT && s !== 0) ? t0 + (LIMIT - v0) / s : t0; out.push(cur); cur = null; }
+      }
+    }
+    if (cur) { cur.end = bp[bp.length - 1]; out.push(cur); }
+    return out;
+  }
+}
+
+/* Peak of R(s) + c(s) over every window that would contain the proposed
+   session [t, t+D], i.e. s in [t, t+D+24h], where c(s) is the part of the
+   proposal inside window [s-24h, s]. Exact: evaluated at all breakpoints. */
+function addedPeak(R, t, D) {
+  const a = t, b = t + D, lo = t, hi = t + D + DAY;
+  let best = -Infinity, at = lo;
+  const chk = (s, rv) => { const v = rv + ovl(a, b, s - DAY, s); if (v > best) { best = v; at = s; } };
+  chk(lo, R.at(lo)); chk(b, R.at(b)); chk(t + DAY, R.at(t + DAY)); chk(hi, R.at(hi));
+  for (let k = R.idx(lo) + 1; k < R.bp.length && R.bp[k] < hi; k++) chk(R.bp[k], R.val[k]);
+  return { value: best, at };
+}
+
+/* Longest session (whole minutes) that can start at t without any window
+   containing it exceeding 8h. Feasibility is monotone in D → binary search. */
+function maxDurationAt(R, t, capMs = LIMIT) {
+  const cap = Math.min(LIMIT, capMs);
+  if (!(cap > 0)) return 0;
+  const ok = D => addedPeak(R, t, D).value <= LIMIT;
+  let lo = 0, hi = Math.floor(cap / MIN);
+  if (hi === 0) return 0;
+  if (ok(hi * MIN)) return hi * MIN;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ok(m * MIN)) lo = m; else hi = m; }
+  return lo * MIN;
+}
+
+/* Between consecutive candidate points the peak function g(t) is convex
+   (a max of linear functions), so the first/last feasible minute inside an
+   interval can be found exactly with ternary + binary search. */
+function convexArgmin(lo, hi, G) {
+  let a = lo, b = hi;
+  while (b - a > 2) {
+    const m1 = a + Math.floor((b - a) / 3), m2 = b - Math.floor((b - a) / 3);
+    if (G(m1) <= G(m2)) b = m2; else a = m1;
+  }
+  let best = a, bv = G(a);
+  for (let m = a + 1; m <= b; m++) { const v = G(m); if (v < bv) { bv = v; best = m; } }
+  return { m: best, v: bv };
+}
+function firstConvex(lo, hi, G) {
+  if (G(lo) <= LIMIT) return lo;
+  const mn = convexArgmin(lo, hi, G);
+  if (mn.v > LIMIT) return null;
+  let x = lo, y = mn.m;
+  while (y - x > 1) { const mid = (x + y) >> 1; if (G(mid) <= LIMIT) y = mid; else x = mid; }
+  return y;
+}
+function lastConvex(lo, hi, G) {
+  if (G(hi) <= LIMIT) return hi;
+  const mn = convexArgmin(lo, hi, G);
+  if (mn.v > LIMIT) return null;
+  let x = mn.m, y = hi;
+  while (y - x > 1) { const mid = (x + y) >> 1; if (G(mid) <= LIMIT) x = mid; else y = mid; }
+  return x;
+}
+
+/* Earliest (dir 'fwd') or latest (dir 'bwd') whole-minute start time for a
+   session of length D such that (1) it does not overlap any busy session
+   (with turnaround), and (2) no 24-hour window containing any part of it —
+   including windows covering LATER scheduled flights — exceeds 8 hours. */
+function findStart(R, D, from, opts = {}) {
+  if (!(D > 0) || D > LIMIT) return null;
+  const turn = opts.turn || 0, busy = opts.busy || [], dir = opts.dir || 'fwd';
+  let lastBp = R.bp.length ? R.bp[R.bp.length - 1] : from;
+  let lastBusy = from; for (const s of busy) lastBusy = Math.max(lastBusy, s.end + turn);
+  let loT, hiT;
+  if (dir === 'fwd') { loT = from; hiT = opts.to != null ? opts.to : Math.max(from, lastBp, lastBusy) + MIN; }
+  else { hiT = from; loT = opts.to != null ? opts.to : from - 7 * DAY; }
+  const loM = Math.ceil(loT / MIN), hiM = Math.floor(hiT / MIN);
+  if (hiM < loM) return null;
+  const blocked = t => { for (const s of busy) if (t > s.start - turn - D && t < s.end + turn) return true; return false; };
+  const memo = new Map();
+  const G = m => { let v = memo.get(m); if (v === undefined) { v = addedPeak(R, m * MIN, D).value; memo.set(m, v); } return v; };
+  const feas = m => !blocked(m * MIN) && G(m) <= LIMIT;
+  const set = new Set([loM, hiM]);
+  const addC = x => { const f = Math.floor(x / MIN), c = Math.ceil(x / MIN); if (f >= loM && f <= hiM) set.add(f); if (c >= loM && c <= hiM) set.add(c); };
+  for (const b of R.bp) { addC(b); addC(b - D); addC(b - DAY); addC(b - D - DAY); }
+  for (const s of busy) { addC(s.start - turn - D); addC(s.end + turn); }
+  const M = [...set].sort((a, b) => a - b);
+  if (dir === 'fwd') {
+    for (let i = 0; i < M.length; i++) {
+      if (feas(M[i])) return M[i] * MIN;
+      if (i + 1 < M.length) {
+        const a = M[i] + 1, b = M[i + 1] - 1;
+        if (a <= b && !blocked(a * MIN)) { const r = firstConvex(a, b, G); if (r != null) return r * MIN; }
+      }
+    }
+  } else {
+    for (let i = M.length - 1; i >= 0; i--) {
+      if (feas(M[i])) return M[i] * MIN;
+      if (i > 0) {
+        const a = M[i - 1] + 1, b = M[i] - 1;
+        if (a <= b && !blocked(a * MIN)) { const r = lastConvex(a, b, G); if (r != null) return r * MIN; }
+      }
+    }
+  }
+  return null;
+}
+
+/* What instruction is expiring at t, or when expiration next begins */
+function expiryInfo(ivs, t) {
+  let now = null, next = null;
+  for (const iv of ivs) {
+    if (iv.start + DAY <= t && t < iv.end + DAY) { if (!now || iv.end < now.end) now = iv; }
+    else if (iv.start + DAY > t) { if (!next || iv.start < next.start) next = iv; }
+  }
+  return { now, next };
+}
+
+function gapToNextBusy(busy, t) {
+  let inside = null, next = null;
+  for (const s of busy) {
+    if (s.start <= t && t < s.end) inside = s;
+    else if (s.start > t && (!next || s.start < next.start)) next = s;
+  }
+  return { inside, next, gap: inside ? 0 : (next ? next.start - t : Infinity) };
+}
+
+/* Full evaluation of a proposed session against the entered schedule */
+function analyzeProposal(Rb, counting, active, t, dur) {
+  const end = t + dur;
+  const conflicts = active.filter(s => s.start < end && t < s.end);
+  const Rn = new Rolling([...counting, { start: t, end }]);
+  const peak = addedPeak(Rb, t, dur);
+  const during = Rn.max(t, end), after = Rn.max(end, end + DAY);
+  const viol = Rn.violations().filter(v => v.end > t && v.start < end + DAY);
+  const regOk = peak.value <= LIMIT;
+  const affected = counting.filter(iv => iv.start >= end && iv.start < end + DAY &&
+    Rb.max(iv.start, iv.end).value <= LIMIT && Rn.max(iv.start, iv.end).value > LIMIT);
+  const g = gapToNextBusy(active, t);
+  const maxDur = g.inside ? 0 : Math.min(maxDurationAt(Rb, t, LIMIT), g.gap);
+  let later = null, earlier = null;
+  if (!regOk || conflicts.length) {
+    later = findStart(Rb, dur, t + MIN, { busy: active });
+    earlier = findStart(Rb, dur, t - MIN, { dir: 'bwd', to: t - 3 * DAY, busy: active });
+  }
+  return { t, end, dur, conflicts, peak, during, after, viol, regOk, ok: regOk && !conflicts.length,
+    affected, later, earlier, maxDur, atEnd: Rn.at(end), remainingAtEnd: Math.max(0, LIMIT - Rn.at(end)), Rn };
+}
+
+function statusOf(v) { if (v > LIMIT) return 'red'; if (v === LIMIT) return 'orange'; if (v >= 6 * HOUR) return 'yellow'; return 'green'; }
+
+/* ===================== TIME ZONE UTILITIES ===================== */
+const TZ = {
+  _f: new Map(), _p: new Map(), _a: new Map(),
+  valid(tz) { try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch (e) { return false; } },
+  fmt(tz) {
+    let f = this._f.get(tz);
+    if (!f) { f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }); this._f.set(tz, f); }
+    return f;
+  },
+  parts(ms, tz) {
+    const key = tz + '|' + ms; let p = this._p.get(key); if (p) return p;
+    const o = {}; for (const x of this.fmt(tz).formatToParts(new Date(ms))) o[x.type] = x.value;
+    let h = +o.hour; if (h === 24) h = 0;
+    p = { y: +o.year, mo: +o.month, d: +o.day, h, mi: +o.minute, s: +o.second, wd: o.weekday };
+    if (this._p.size > 60000) this._p.clear();
+    this._p.set(key, p); return p;
+  },
+  offset(ms, tz) { const t = Math.floor(ms / 1000) * 1000; const p = this.parts(t, tz); return Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi, p.s) - t; },
+  /* wall-clock time in tz → UTC instant. flag: ok | ambiguous (fall-back,
+     earliest occurrence used) | nonexistent (spring-forward gap, shifted forward) */
+  toUtc(y, mo, d, h, mi, tz) {
+    const guess = Date.UTC(y, mo - 1, d, h, mi);
+    const N = new Date(guess);
+    const ty = N.getUTCFullYear(), tmo = N.getUTCMonth() + 1, td = N.getUTCDate(), th = N.getUTCHours(), tmi = N.getUTCMinutes();
+    const offs = [...new Set([this.offset(guess - 14 * HOUR, tz), this.offset(guess, tz), this.offset(guess + 14 * HOUR, tz)])];
+    const valid = [];
+    for (const o of offs) { const t = guess - o; const p = this.parts(t, tz); if (p.y === ty && p.mo === tmo && p.d === td && p.h === th && p.mi === tmi) valid.push(t); }
+    if (valid.length) { valid.sort((a, b) => a - b); return { ms: valid[0], flag: valid.length > 1 ? 'ambiguous' : 'ok', alt: valid.length > 1 ? valid[valid.length - 1] : null }; }
+    return { ms: guess - Math.min(...offs), flag: 'nonexistent' };
+  },
+  fromStrings(dateStr, timeStr, tz) {
+    const dm = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec((dateStr || '').trim());
+    const tm = /^(\d{1,2}):?(\d{2})(?::\d{2})?$/.exec((timeStr || '').trim());
+    if (!dm || !tm) return null;
+    const h = +tm[1], mi = +tm[2];
+    if (h > 24 || mi > 59) return null;
+    if (h === 24) { if (mi) return null; return this.toUtc(+dm[1], +dm[2], +dm[3] + 1, 0, 0, tz); }
+    return this.toUtc(+dm[1], +dm[2], +dm[3], h, mi, tz);
+  },
+  dayStart(ms, tz) { const p = this.parts(ms, tz); return this.toUtc(p.y, p.mo, p.d, 0, 0, tz).ms; },
+  nextDayStart(ms, tz) { const p = this.parts(ms, tz); return this.toUtc(p.y, p.mo, p.d + 1, 0, 0, tz).ms; },
+  dateStr(ms, tz) { const p = this.parts(ms, tz); return `${p.y}-${String(p.mo).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`; },
+  timeStr(ms, tz) { const p = this.parts(ms, tz); return `${String(p.h).padStart(2, '0')}:${String(p.mi).padStart(2, '0')}`; },
+  addDays(dateStr, n) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr); if (!m) return dateStr; const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + n)); return d.toISOString().slice(0, 10); },
+  abbr(ms, tz) {
+    try {
+      let f = this._a.get(tz); if (!f) { f = new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'short' }); this._a.set(tz, f); }
+      const x = f.formatToParts(new Date(ms)).find(p => p.type === 'timeZoneName'); return x ? x.value : '';
+    } catch (e) { return ''; }
+  }
+};
+
+/* ===================== REQUIRED CALCULATION TESTS ===================== */
+function runTests() {
+  const tz = 'America/Chicago';
+  const at = (date, time) => TZ.fromStrings(date, time, tz).ms;
+  const mk = (date, s, e, extra = {}) => {
+    const start = at(date, s); let end = at(date, e);
+    if (end <= start) end = at(TZ.addDays(date, 1), e);
+    return Object.assign({ start, end, type: 'flight', status: 'completed' }, extra);
+  };
+  const ivs = fl => fl.filter(countsTowardLimit);
+  const hm = ms => { const neg = ms < 0; ms = Math.abs(ms); const h = Math.floor(ms / HOUR), m = Math.floor((ms % HOUR) / MIN), s = Math.round((ms % MIN) / 1000); return (neg ? '-' : '') + h + ':' + String(m).padStart(2, '0') + (s ? ':' + String(s).padStart(2, '0') : ''); };
+  const clock = ms => TZ.dateStr(ms, tz).slice(5) + ' ' + TZ.timeStr(ms, tz);
+  const out = [];
+  const T = (name, fn) => { try { const r = fn(); out.push({ name, pass: !!r.pass, detail: r.detail }); } catch (e) { out.push({ name, pass: false, detail: 'Error: ' + e.message }); } };
+
+  const A = mk('2026-11-30', '08:00', '11:00'), B = mk('2026-11-30', '13:00', '16:00'), C = mk('2026-11-30', '18:00', '20:00');
+  const Dd = mk('2026-12-01', '08:00', '11:00', { status: 'scheduled' });
+  const ABC = [A, B, C], RABC = new Rolling(ivs(ABC)), RABCD = new Rolling(ivs([A, B, C, Dd]));
+
+  for (const tm of ['08:00', '09:00', '10:00', '11:00']) {
+    T(`Example schedule — rolling total Dec 1 ${tm} = 8:00`, () => { const v = RABCD.at(at('2026-12-01', tm)); return { pass: v === LIMIT, detail: `computed ${hm(v)}` }; });
+  }
+  T('Student D (Dec 1 08:00–11:00) is compliant — expiring instruction offsets new instruction', () => {
+    const m = RABCD.max(Dd.start, Dd.end).value; return { pass: m === LIMIT && m <= LIMIT, detail: `max during flight ${hm(m)} (status: ${statusOf(m)})` };
+  });
+  T('3-hr flight starting Dec 1 07:00 exceeds the limit', () => {
+    const t = at('2026-12-01', '07:00'), p = addedPeak(RABC, t, 3 * HOUR);
+    const v = new Rolling([...ivs(ABC), { start: t, end: t + 3 * HOUR }]).violations()[0];
+    return { pass: p.value > LIMIT && v && v.start === t, detail: `peak ${hm(p.value)}, exceeds immediately after ${v ? clock(v.start) : '—'}` };
+  });
+  T('3-hr flight starting Dec 1 08:00 is compliant', () => { const p = addedPeak(RABC, at('2026-12-01', '08:00'), 3 * HOUR); return { pass: p.value <= LIMIT, detail: `peak ${hm(p.value)}` }; });
+  T('4-hr flight starting Dec 1 08:00 exceeds immediately after 11:00', () => {
+    const t = at('2026-12-01', '08:00'); const v = new Rolling([...ivs(ABC), { start: t, end: t + 4 * HOUR }]).violations()[0];
+    return { pass: !!v && v.start === at('2026-12-01', '11:00') && v.peak === 9 * HOUR, detail: v ? `exceeds after ${clock(v.start)}, peak ${hm(v.peak)}` : 'no violation found' };
+  });
+  T('Exactly 8:00 in 24 hours is compliant (orange, not red)', () => {
+    const f = mk('2026-12-05', '06:00', '14:00'); const R = new Rolling([f]); const m = R.max(f.start, f.end).value;
+    return { pass: m === LIMIT && R.violations().length === 0 && statusOf(m) === 'orange', detail: `max ${hm(m)}, ${R.violations().length} violations` };
+  });
+  T('8:01 in 24 hours is not compliant', () => {
+    const f = mk('2026-12-05', '06:00', '14:01'); const R = new Rolling([f]); const v = R.violations()[0];
+    return { pass: !!v && v.peak === LIMIT + MIN && statusOf(v.peak) === 'red', detail: v ? `peak ${hm(v.peak)}, exceeds after ${clock(v.start)}` : 'none' };
+  });
+  T('Midnight does not reset the rolling total', () => {
+    const f1 = mk('2026-12-10', '16:00', '22:00'), f2 = mk('2026-12-11', '00:00', '03:00');
+    const R = new Rolling([f1, f2]); const v = R.violations()[0];
+    const day2 = ovl(f1.start, f1.end, at('2026-12-11', '00:00'), at('2026-12-12', '00:00')) + ovl(f2.start, f2.end, at('2026-12-11', '00:00'), at('2026-12-12', '00:00'));
+    return { pass: !!v && v.start === at('2026-12-11', '02:00') && R.at(f2.end) === 9 * HOUR && day2 === 3 * HOUR, detail: `rolling at 03:00 = ${hm(R.at(f2.end))} (calendar day only ${hm(day2)}); exceeds after ${v ? clock(v.start) : '—'}` };
+  });
+  T('Partial expiration is calculated exactly', () => {
+    const R = new Rolling([A]); const a = R.at(at('2026-12-01', '08:00')), b = R.at(at('2026-12-01', '09:30')), c = R.at(at('2026-12-01', '10:59')), d = R.at(at('2026-12-01', '11:00'));
+    return { pass: a === 3 * HOUR && b === 1.5 * HOUR && c === MIN && d === 0, detail: `Dec 1 08:00 ${hm(a)}, 09:30 ${hm(b)}, 10:59 ${hm(c)}, 11:00 ${hm(d)}` };
+  });
+  T('Flight crossing midnight (22:00–02:00) is handled correctly', () => {
+    const f = mk('2026-12-15', '22:00', '02:00'); const R = new Rolling([f]);
+    const a = R.at(at('2026-12-16', '01:00')), b = R.at(at('2026-12-16', '23:00')), c = R.at(at('2026-12-17', '02:00'));
+    return { pass: f.end - f.start === 4 * HOUR && a === 3 * HOUR && b === 3 * HOUR && c === 0, detail: `duration ${hm(f.end - f.start)}; 01:00 ${hm(a)}; next 23:00 ${hm(b)}; +24h 02:00 ${hm(c)}` };
+  });
+  T('Ground-only instruction does not count', () => {
+    const g = mk('2026-12-01', '11:00', '13:00', { type: 'ground' }); const R = new Rolling(ivs([A, B, C, Dd, g])); const v = R.at(at('2026-12-01', '13:00'));
+    return { pass: v === LIMIT, detail: `Dec 1 13:00 = ${hm(v)} (would be 10:00 if ground counted)` };
+  });
+  T('Canceled flights do not count', () => {
+    const x = mk('2026-12-01', '11:00', '13:00', { status: 'canceled' }); const R = new Rolling(ivs([A, B, C, Dd, x])); const v = R.at(at('2026-12-01', '13:00'));
+    return { pass: v === LIMIT, detail: `Dec 1 13:00 = ${hm(v)} (would be 10:00 if canceled counted)` };
+  });
+  T('Breakpoint evaluation catches a 10-minute violation that 15-minute sampling misses', () => {
+    const fl = [mk('2026-12-20', '08:07', '12:07'), mk('2026-12-20', '13:00', '17:00'), mk('2026-12-21', '08:01', '08:05')];
+    const R = new Rolling(fl); const v = R.violations()[0];
+    let sampled = false; for (let t = at('2026-12-20', '00:00'); t <= at('2026-12-22', '12:00'); t += 15 * MIN) if (directTotal(fl, t) > LIMIT) sampled = true;
+    return { pass: !!v && v.start === at('2026-12-21', '08:01') && v.end === at('2026-12-21', '08:11') && v.peak === LIMIT + 4 * MIN && !sampled,
+      detail: v ? `engine: over limit ${clock(v.start)}–${clock(v.end)}, peak ${hm(v.peak)}; 15-min sampling ${sampled ? 'found it' : 'MISSED it'}` : 'not found' };
+  });
+  T('Piecewise engine matches the direct formula at 5,000 random instants', () => {
+    let seed = 12345; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const base = at('2026-12-01', '00:00'); const fl = []; let t = base;
+    for (let i = 0; i < 40; i++) { t += Math.floor(rnd() * 600) * MIN; const d = (15 + Math.floor(rnd() * 300)) * MIN; fl.push({ start: t, end: t + d, type: 'flight', status: 'completed' }); t += d; }
+    const R = new Rolling(fl); let bad = 0;
+    for (let i = 0; i < 5000; i++) { const x = base - DAY + Math.floor(rnd() * (t - base + 3 * DAY)); if (R.at(x) !== directTotal(fl, x)) bad++; }
+    for (const b of R.bp) if (R.at(b) !== directTotal(fl, b)) bad++;
+    return { pass: bad === 0, detail: `${bad} mismatches across 5,000 random instants + ${R.bp.length} breakpoints` };
+  });
+  T('DST fall-back: Nov 1, 2026 00:30–02:30 Central = 3:00 actual elapsed', () => {
+    const s = at('2026-11-01', '00:30'), e = at('2026-11-01', '02:30'); return { pass: e - s === 3 * HOUR, detail: `elapsed ${hm(e - s)} (wall clock shows 2:00)` };
+  });
+  T('DST spring-forward: Mar 8, 2026 02:30 Central is flagged as nonexistent', () => {
+    const r = TZ.fromStrings('2026-03-08', '02:30', tz); const s = at('2026-03-08', '01:00'), e = at('2026-03-08', '04:00');
+    return { pass: r.flag === 'nonexistent' && e - s === 2 * HOUR, detail: `flag "${r.flag}"; 01:00–04:00 elapsed ${hm(e - s)}` };
+  });
+  T('Overlap detection: 09:00–10:00 overlaps 08:00–11:00; a session starting at 11:00 does not', () => {
+    const o = (x, y) => x.start < y.end && y.start < x.end; const p = mk('2026-11-30', '09:00', '10:00'), q = mk('2026-11-30', '11:00', '12:00');
+    return { pass: o(A, p) && !o(A, q), detail: `overlap ${o(A, p)}, touching ${o(A, q)}` };
+  });
+  T('Finder: 3-hr flight after the Nov 30 schedule → earliest Dec 1 08:00', () => {
+    const r = findStart(RABC, 3 * HOUR, at('2026-12-01', '00:00'), { busy: ivs(ABC) }); return { pass: r === at('2026-12-01', '08:00'), detail: `found ${r != null ? clock(r) : 'none'}` };
+  });
+  T('Finder: 4-hr flight after the Nov 30 schedule → earliest Dec 1 10:00', () => {
+    const r = findStart(RABC, 4 * HOUR, at('2026-12-01', '00:00'), { busy: ivs(ABC) }); return { pass: r === at('2026-12-01', '10:00'), detail: `found ${r != null ? clock(r) : 'none'}` };
+  });
+  T('Finder: 2-hr flight with Student D booked and 30-min turnaround → Dec 1 13:00', () => {
+    const busy = ivs([A, B, C, Dd]); const r = findStart(RABCD, 2 * HOUR, at('2026-12-01', '08:00'), { busy, turn: 30 * MIN }); return { pass: r === at('2026-12-01', '13:00'), detail: `found ${r != null ? clock(r) : 'none'}` };
+  });
+  T('Finder evaluates effect on LATER scheduled flights, not just departure', () => {
+    const later = mk('2026-12-26', '06:00', '12:00', { status: 'scheduled' }); const R = new Rolling([later]);
+    const pref = at('2026-12-25', '14:00'); const naive = R.at(pref) + 3 * HOUR <= LIMIT;
+    const r = findStart(R, 3 * HOUR, pref, { busy: [later] });
+    return { pass: naive && r === at('2026-12-27', '04:00'), detail: `naive departure check would accept 12-25 14:00; engine → ${r != null ? clock(r) : 'none'}` };
+  });
+  T('Max continuous instruction: Dec 1 08:00 = 3:00, Dec 1 07:00 = 0:00 (Nov 30 schedule only)', () => {
+    const a = maxDurationAt(RABC, at('2026-12-01', '08:00')), b = maxDurationAt(RABC, at('2026-12-01', '07:00'));
+    return { pass: a === 3 * HOUR && b === 0, detail: `08:00 → ${hm(a)}, 07:00 → ${hm(b)}` };
+  });
+  return out;
+}
+
+if (typeof module !== 'undefined') module.exports = { MIN, HOUR, DAY, LIMIT, Rolling, addedPeak, maxDurationAt, findStart, analyzeProposal, expiryInfo, TZ, runTests, statusOf, directTotal, countsTowardLimit };
+
+</script>
+<script>
+'use strict';
+/* =====================================================================
+   APP / UI
+   ===================================================================== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const pad2 = n => String(n).padStart(2, '0');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const STORE_KEY = 'cfi-flight-planner-v1';
+const FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
+const floorMin = t => Math.floor(t / MIN) * MIN;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const uid = () => 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const DEFAULT_TZ = (() => { try { const z = Intl.DateTimeFormat().resolvedOptions().timeZone; return z && TZ.valid(z) ? z : 'UTC'; } catch (e) { return 'UTC'; } })();
+
+const S = {
+  tz: DEFAULT_TZ, timeFmt: '24h',
+  theme: (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark',
+  zoom: window.innerWidth < 760 ? 24 : 72, snap: 5
+};
+const st = {
+  flights: [], sel: floorMin(Date.now()), range: null,
+  wi: { on: false, student: 'Proposed student', start: null, dur: 2 * HOUR },
+  sort: { key: 'start', dir: 1 }, filt: { from: '', to: '', student: '', status: '' }
+};
+let D = null, C = {}, hits = [], grMarkers = [];
+const geo = { mpp: 60000 };
+const TL = { H: 216, rulerH: 44, hourY: 22, wiY: 52, wiH: 28, mainY: 90, mainH: 64, canY: 162, canH: 16, winY: 203 };
+const GR_H = 200;
+
+/* ---------- formatting ---------- */
+const P = ms => TZ.parts(Math.floor(ms / 1000) * 1000, S.tz);
+function fmtTime(ms) {
+  if (!Number.isFinite(ms)) return '—';
+  const p = P(ms), sec = p.s ? ':' + pad2(p.s) : '';
+  if (S.timeFmt === '12h') return `${p.h % 12 || 12}:${pad2(p.mi)}${sec} ${p.h < 12 ? 'AM' : 'PM'}`;
+  if (S.timeFmt === 'mil') return `${pad2(p.h)}${pad2(p.mi)}${sec}`;
+  return `${pad2(p.h)}:${pad2(p.mi)}${sec}`;
+}
+const dayLabel = p => `${p.wd} ${MON[p.mo - 1]} ${p.d}`;
+function fmtDate(ms) { return Number.isFinite(ms) ? dayLabel(P(ms)) : '—'; }
+function fmtDateY(ms) { const p = P(ms); return `${p.wd} ${MON[p.mo - 1]} ${p.d}, ${p.y}`; }
+function fmtDT(ms) { return Number.isFinite(ms) ? fmtDate(ms) + ' ' + fmtTime(ms) : '—'; }
+function fmtWhen(ms, ref) { if (!Number.isFinite(ms)) return '—'; return TZ.dateStr(ms, S.tz) === TZ.dateStr(ref, S.tz) ? fmtTime(ms) : fmtDT(ms); }
+function hourLabel(p) { if (S.timeFmt === '12h') return `${p.h % 12 || 12}${p.h < 12 ? 'a' : 'p'}`; if (S.timeFmt === 'mil') return `${pad2(p.h)}00`; return `${pad2(p.h)}:00`; }
+function durParts(ms) { const neg = ms < 0; ms = Math.abs(ms); return { neg, h: Math.floor(ms / HOUR), m: Math.floor((ms % HOUR) / MIN), s: Math.floor((ms % MIN) / 1000), frac: ms % 1000 > 0 }; }
+function fmtDur(ms) { if (!Number.isFinite(ms)) return '—'; const d = durParts(ms); return (d.neg ? '−' : '') + `${d.h}:${pad2(d.m)}` + (d.s || d.frac ? `:${pad2(d.s)}${d.frac ? '+' : ''}` : ''); }
+function fmtDurL(ms) { if (!Number.isFinite(ms)) return '—'; const d = durParts(ms); return (d.neg ? '−' : '') + `${d.h}h ${pad2(d.m)}m` + (d.s || d.frac ? ` ${pad2(d.s)}s` : ''); }
+function fmtDurWords(ms) {
+  const d = durParts(ms); const a = [];
+  if (d.h) a.push(`${d.h} hour${d.h === 1 ? '' : 's'}`);
+  if (d.m) a.push(`${d.m} minute${d.m === 1 ? '' : 's'}`);
+  if (d.s) a.push(`${d.s} second${d.s === 1 ? '' : 's'}`);
+  return a.length ? a.join(' ') : '0 minutes';
+}
+const hoursDec = ms => (ms / HOUR).toFixed(2) + ' h';
+const nameOf = iv => iv && iv.f ? (iv.f.student || 'Unnamed') : 'What-if flight';
+const tzNote = () => `${S.tz} (${TZ.abbr(st.sel, S.tz)})`;
+
+/* ---------- persistence ---------- */
+function normFlight(o) {
+  if (!o || typeof o !== 'object') return null;
+  const start = Number(o.start), end = Number(o.end);
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return null;
+  return {
+    id: String(o.id || uid()), student: String(o.student ?? '').slice(0, 80), start, end,
+    aircraft: String(o.aircraft ?? '').slice(0, 30),
+    status: ['completed', 'scheduled', 'canceled'].includes(o.status) ? o.status : 'scheduled',
+    type: o.type === 'ground' ? 'ground' : 'flight', notes: String(o.notes ?? '').slice(0, 500)
+  };
+}
+function save() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify({ version: 1, flights: st.flights, settings: S, wi: { student: st.wi.student, dur: st.wi.dur } })); } catch (e) { /* storage unavailable */ }
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY); if (!raw) return false;
+    const o = JSON.parse(raw);
+    if (Array.isArray(o.flights)) st.flights = o.flights.map(normFlight).filter(Boolean);
+    const s = o.settings || {};
+    if (s.tz && TZ.valid(s.tz)) S.tz = s.tz;
+    if (['12h', '24h', 'mil'].includes(s.timeFmt)) S.timeFmt = s.timeFmt;
+    if (['dark', 'light'].includes(s.theme)) S.theme = s.theme;
+    if ([12, 24, 48, 72].includes(s.zoom)) S.zoom = s.zoom;
+    if ([1, 5, 15].includes(s.snap)) S.snap = s.snap;
+    if (o.wi) { if (typeof o.wi.student === 'string') st.wi.student = o.wi.student; if (o.wi.dur >= 5 * MIN && o.wi.dur <= 10 * HOUR) st.wi.dur = o.wi.dur; }
+    return true;
+  } catch (e) { return false; }
+}
+
+/* ---------- derived state ---------- */
+function recomputeBase() {
+  const flights = st.flights;
+  const counting = flights.filter(countsTowardLimit).map(f => ({ start: f.start, end: f.end, id: f.id, f }));
+  const active = flights.filter(isActiveSession).map(f => ({ start: f.start, end: f.end, id: f.id, f }));
+  const Rbase = new Rolling(counting);
+  const baseViol = Rbase.violations();
+  const overlaps = new Map();
+  const srt = [...active].sort((a, b) => a.start - b.start);
+  for (let i = 0; i < srt.length; i++) {
+    for (let j = i + 1; j < srt.length && srt[j].start < srt[i].end; j++) {
+      const a = srt[i], b = srt[j];
+      if (!overlaps.has(a.id)) overlaps.set(a.id, []);
+      if (!overlaps.has(b.id)) overlaps.set(b.id, []);
+      overlaps.get(a.id).push(b.f); overlaps.get(b.id).push(a.f);
+    }
+  }
+  const info = new Map();
+  for (const f of flights) {
+    const i = { counts: countsTowardLimit(f), problems: [], overlaps: overlaps.get(f.id) || [] };
+    const valid = finite(f) && f.end > f.start;
+    if (!valid) i.problems.push('End is not after start');
+    if (!f.student.trim()) i.problems.push('Missing student name');
+    if (i.overlaps.length) i.problems.push('Overlaps ' + i.overlaps.map(o => `${o.student || 'Unnamed'} (${fmtTime(o.start)}–${fmtTime(o.end)})`).join(', '));
+    if (valid && f.end - f.start > DAY) i.problems.push('Session longer than 24 hours');
+    if (i.counts) {
+      i.dep = Rbase.at(f.start); i.endT = Rbase.at(f.end);
+      const m = Rbase.max(f.start, f.end); i.max = m.value; i.maxAt = m.at;
+      if (m.value > LIMIT) {
+        const v = baseViol.find(v => v.end > f.start && v.start < f.end);
+        i.exceedAt = v ? Math.max(v.start, f.start) : f.start; i.excess = m.value - LIMIT; i.status = 'viol';
+      } else i.status = m.value === LIMIT ? 'limit' : 'ok';
+    } else i.status = valid ? 'nc' : 'invalid';
+    i.invalid = i.problems.length > 0;
+    info.set(f.id, i);
+  }
+  D = { counting, active, Rbase, baseViol, overlaps, info };
+  recomputeView();
+}
+function recomputeView() {
+  const w = st.wi;
+  if (w.on && w.start != null) {
+    const iv = { start: w.start, end: w.start + w.dur, id: '__wi' };
+    D.viewIntervals = [...D.counting, iv]; D.viewBusy = [...D.active, iv];
+    D.Rview = new Rolling(D.viewIntervals); D.viewViol = D.Rview.violations();
+    D.wi = analyzeProposal(D.Rbase, D.counting, D.active, w.start, w.dur);
+  } else {
+    D.viewIntervals = D.counting; D.viewBusy = D.active; D.Rview = D.Rbase; D.viewViol = D.baseViol; D.wi = null;
+  }
+  D.peak = Math.max(D.Rbase.peak(), D.Rview.peak());
+}
+
+/* ---------- render scheduling ---------- */
+const need = { draw: false, dash: false, wi: false };
+let rafPending = false;
+function schedule(...what) { for (const w of what) need[w] = true; if (!rafPending) { rafPending = true; requestAnimationFrame(flush); } }
+function flush() {
+  rafPending = false;
+  if (need.draw) { need.draw = false; drawAll(); }
+  if (need.dash) { need.dash = false; updateDashboard(); updateSelUi(); }
+  if (need.wi) { need.wi = false; renderWhatIf(); }
+}
+function dataChanged() {
+  recomputeBase(); save();
+  if (st.range) { const ext = dataExtent(); ensureRange(ext.a, ext.b); }
+  renderLog(); renderStudentLists(); schedule('draw', 'dash', 'wi');
+}
+function wiChanged() { recomputeView(); schedule('draw', 'dash', 'wi'); }
+
+/* ---------- geometry / range ---------- */
+const scroller = $('#scroller'), spacer = $('#spacer'), stage = $('#stage'), tlC = $('#tl'), grC = $('#gr'), tip = $('#tip');
+const vw = () => Math.max(200, scroller.clientWidth);
+const viewStart = () => st.range.start + scroller.scrollLeft * geo.mpp;
+const timeAt = x => Math.round((viewStart() + x * geo.mpp) / MIN) * MIN;
+const xOf = t => (t - viewStart()) / geo.mpp;
+function dataExtent() {
+  let a = Math.min(Date.now(), st.sel), b = Math.max(Date.now(), st.sel);
+  for (const f of st.flights) if (finite(f)) { a = Math.min(a, f.start); b = Math.max(b, f.end + DAY); }
+  if (st.wi.on && st.wi.start != null) { a = Math.min(a, st.wi.start); b = Math.max(b, st.wi.start + st.wi.dur + DAY); }
+  return { a, b };
+}
+function layout(keepT) {
+  const w = vw();
+  geo.mpp = S.zoom * HOUR / w;
+  const total = Math.ceil((st.range.end - st.range.start) / geo.mpp);
+  spacer.style.width = Math.max(w, total) + 'px';
+  spacer.style.height = (TL.H + GR_H + 1) + 'px';
+  stage.style.width = w + 'px';
+  if (keepT != null) scroller.scrollLeft = (keepT - st.range.start) / geo.mpp;
+  const sl = $('#selSlider'); sl.max = Math.round((st.range.end - st.range.start) / MIN);
+  $('#slMin').textContent = fmtDate(st.range.start); $('#slMax').textContent = fmtDate(st.range.end - 1);
+}
+function setRange(a, b) {
+  const keep = st.range ? viewStart() : null;
+  st.range = { start: a, end: b };
+  layout(keep);
+}
+function ensureRange(t0, t1) {
+  if (!st.range) return;
+  let a = st.range.start, b = st.range.end, ch = false;
+  if (t0 < a + 12 * HOUR) { a = TZ.dayStart(t0 - 3 * DAY, S.tz); ch = true; }
+  if (t1 > b - 12 * HOUR) { b = TZ.nextDayStart(t1 + 3 * DAY, S.tz); ch = true; }
+  if (ch) setRange(a, b);
+}
+function initRange() {
+  const e = dataExtent();
+  let a = TZ.dayStart(e.a - 2 * DAY, S.tz), b = TZ.nextDayStart(e.b + 2 * DAY, S.tz);
+  if (b - a < 8 * DAY) b = TZ.nextDayStart(a + 8 * DAY, S.tz);
+  st.range = { start: a, end: b };
+  layout(null);
+}
+function centerOn(t) { ensureRange(t - DAY, t + DAY); scroller.scrollLeft = (t - st.range.start) / geo.mpp - vw() / 2; schedule('draw'); }
+function keepVisible(t) {
+  const v0 = viewStart(), span = vw() * geo.mpp, mg = span * 0.06;
+  if (t < v0 + mg) scroller.scrollLeft = (t - mg - st.range.start) / geo.mpp;
+  else if (t > v0 + span - mg) scroller.scrollLeft = (t + mg - span - st.range.start) / geo.mpp;
+}
+function setSel(t, opts = {}) {
+  if (!Number.isFinite(t)) return;
+  st.sel = floorMin(t);
+  ensureRange(st.sel - DAY, st.sel + DAY);
+  if (opts.center) centerOn(st.sel); else if (opts.follow) keepVisible(st.sel);
+  schedule('draw', 'dash');
+}
+function setZoom(z) {
+  const v0 = viewStart(), span = vw() * geo.mpp;
+  const anchor = (st.sel >= v0 && st.sel <= v0 + span) ? st.sel : v0 + span / 2;
+  const frac = (anchor - v0) / span;
+  S.zoom = z; save();
+  const nmpp = S.zoom * HOUR / vw();
+  layout(anchor - frac * vw() * nmpp);
+  $$('#zoomGroup .btn').forEach(b => b.classList.toggle('active', +b.dataset.zoom === S.zoom));
+  schedule('draw');
+}
+
+/* ---------- canvas helpers ---------- */
+function readColors() {
+  const cs = getComputedStyle(document.documentElement), g = n => cs.getPropertyValue(n).trim();
+  C = {}; for (const k of ['bg', 'panel', 'panel2', 'raised', 'lane', 'line', 'line2', 'text', 'muted', 'accent', 'accent-ink', 'green', 'yellow', 'orange', 'red', 'purple', 'amber', 'completed', 'scheduled', 'expired', 'win', 'grid', 'grid2', 'dayline', 'redtint']) C[k] = g('--' + k);
+  patCache.clear();
+}
+function sizeCanvas(c, w, h) {
+  const dpr = window.devicePixelRatio || 1;
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; c.style.width = w + 'px'; c.style.height = h + 'px'; }
+  const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return ctx;
+}
+const patCache = new Map();
+function hatch(ctx, color) {
+  let p = patCache.get(color); if (p) return p;
+  const c = document.createElement('canvas'); c.width = c.height = 8;
+  const x = c.getContext('2d'); x.strokeStyle = color; x.lineWidth = 1.6; x.beginPath();
+  x.moveTo(-2, 10); x.lineTo(10, -2); x.moveTo(-2, 2); x.lineTo(2, -2); x.moveTo(6, 10); x.lineTo(10, 6); x.stroke();
+  p = ctx.createPattern(c, 'repeat'); patCache.set(color, p); return p;
+}
+function line(ctx, x0, y0, x1, y1) { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+function rrect(ctx, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function halo(ctx, t, x, y, color) { if (!t) return; ctx.lineJoin = 'round'; ctx.lineWidth = 3.5; ctx.strokeStyle = C.panel2; ctx.strokeText(t, x, y); ctx.fillStyle = color || C.text; ctx.fillText(t, x, y); ctx.lineWidth = 1; }
+function fitText(ctx, s, w) { if (w <= 8) return ''; if (ctx.measureText(s).width <= w) return s; let lo = 0, hi = s.length; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (ctx.measureText(s.slice(0, m) + '…').width <= w) lo = m; else hi = m - 1; } return lo ? s.slice(0, lo) + '…' : ''; }
+
+function drawTicks(ctx, v0, v1, X, W, yTop, yBot, labels) {
+  const Q = 15 * MIN, pxH = HOUR / geo.mpp;
+  const lblW = S.timeFmt === '12h' ? 26 : 38;
+  const step = [1, 2, 3, 4, 6, 12, 24].find(s => s * pxH >= lblW) || 24;
+  const days = []; let prev = null;
+  ctx.lineWidth = 1; ctx.font = '500 10px ' + FONT;
+  for (let t = Math.floor(v0 / Q) * Q - Q; t <= v1 + Q; t += Q) {
+    const p = TZ.parts(t, S.tz), dk = p.y * 10000 + p.mo * 100 + p.d;
+    if (prev !== null && dk !== prev) days.push({ t, p });
+    prev = dk;
+    const x = Math.round(X(t)) + .5;
+    if (p.mi !== 0) {
+      if (labels && pxH >= 70) { ctx.strokeStyle = C.line2; line(ctx, x, TL.rulerH - 3, x, TL.rulerH); }
+      continue;
+    }
+    const major = p.h % step === 0;
+    if (major || pxH >= 9) { ctx.strokeStyle = major ? C.grid2 : C.grid; line(ctx, x, yTop, x, yBot); }
+    if (labels) {
+      ctx.strokeStyle = C.line2; line(ctx, x, TL.rulerH - (major ? 9 : 5), x, TL.rulerH);
+      if (major) { ctx.fillStyle = C.muted; ctx.fillText(hourLabel(p), x + 3, 37); }
+    }
+  }
+  for (const d of days) {
+    const x = Math.round(X(d.t)) + .5;
+    ctx.strokeStyle = C.dayline; ctx.lineWidth = 1.5; line(ctx, x, labels ? 0 : yTop, x, yBot); ctx.lineWidth = 1;
+    if (labels) { ctx.fillStyle = C.text; ctx.font = '700 11px ' + FONT; ctx.fillText(dayLabel(d.p), x + 5, 14); ctx.font = '500 10px ' + FONT; }
+  }
+  if (labels) {
+    const p = TZ.parts(Math.floor(v0 / 1000) * 1000, S.tz), txt = dayLabel(p);
+    ctx.font = '700 11px ' + FONT; const tw = ctx.measureText(txt).width;
+    const fx = days.length ? X(days[0].t) : Infinity;
+    if (fx > tw + 18) { ctx.fillStyle = C.raised; ctx.fillRect(0, 0, tw + 12, 20); ctx.fillStyle = C.text; ctx.fillText(txt, 5, 14); }
+  }
+}
+
+/* ---------- timeline ---------- */
+function drawAll() { if (!D || !st.range) return; drawTimeline(); drawGraph(); $('#emptyHint').hidden = st.flights.length > 0 || st.wi.on; }
+
+function drawTimeline() {
+  const W = vw(), H = TL.H, ctx = sizeCanvas(tlC, W, H), m = geo.mpp, v0 = viewStart(), v1 = v0 + W * m;
+  const X = t => (t - v0) / m;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = C.panel2; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = C.raised; ctx.fillRect(0, 0, W, TL.rulerH);
+  ctx.fillStyle = C.lane; ctx.fillRect(0, TL.wiY - 3, W, TL.wiH + 6); ctx.fillRect(0, TL.canY - 3, W, TL.canH + 6);
+  const ws = st.sel - DAY, we = st.sel;
+  ctx.fillStyle = C.win; ctx.fillRect(X(ws), TL.rulerH, X(we) - X(ws), H - TL.rulerH);
+  drawTicks(ctx, v0, v1, X, W, TL.rulerH, H, true);
+  ctx.fillStyle = C.redtint;
+  for (const v of D.viewViol) { if (v.end < v0 || v.start > v1) continue; ctx.fillRect(X(v.start), TL.rulerH, Math.max(1.5, X(v.end) - X(v.start)), H - TL.rulerH); }
+  const now = Date.now();
+  if (now >= v0 && now <= v1) {
+    const x = Math.round(X(now)) + .5; ctx.strokeStyle = C.green; ctx.setLineDash([2, 3]); line(ctx, x, TL.rulerH, x, H); ctx.setLineDash([]);
+    ctx.fillStyle = C.green; ctx.font = '700 9px ' + FONT; ctx.fillText('NOW', x + 3, TL.rulerH + 9);
+  }
+  ctx.fillStyle = C.muted; ctx.font = '700 9px ' + FONT; ctx.globalAlpha = .65;
+  ctx.fillText('WHAT-IF', 6, TL.wiY + 10); ctx.fillText('CANCELED', 6, TL.canY + 11); ctx.globalAlpha = 1;
+  hits = [];
+  const sorted = [...st.flights].filter(f => finite(f)).sort((a, b) => a.start - b.start);
+  sorted.forEach((f, i) => {
+    let nx = Infinity;
+    for (let j = i + 1; j < sorted.length; j++) { const g = sorted[j]; if ((g.status === 'canceled') === (f.status === 'canceled') && g.start >= f.start) { nx = X(g.start); break; } }
+    drawFlight(ctx, f, X, W, ws, we, nx);
+  });
+  if (st.wi.on && st.wi.start != null) drawWhatIf(ctx, X, W, ws, we);
+  // window start edge
+  const xw = X(ws);
+  if (xw > -40 && xw < W + 2) {
+    ctx.strokeStyle = C.accent; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5; line(ctx, xw, TL.rulerH, xw, H); ctx.setLineDash([]); ctx.lineWidth = 1;
+    ctx.font = '700 10px ' + FONT; ctx.fillStyle = C.accent; ctx.fillText('−24 h', xw + 4, TL.rulerH + 20);
+  }
+  const a = Math.max(X(ws), 0), b = Math.min(X(we), W);
+  if (b - a > 150) {
+    ctx.font = '700 11px ' + FONT; ctx.fillStyle = C.accent; ctx.textAlign = 'center';
+    ctx.fillText(`◀  ROLLING 24-HR WINDOW · ${fmtDurL(D.Rview.at(st.sel))} COUNTED  ▶`, (a + b) / 2, TL.winY); ctx.textAlign = 'left';
+  }
+  // selected-time cursor
+  const xs = Math.round(X(we)) + .5;
+  ctx.strokeStyle = C.accent; ctx.lineWidth = 2; line(ctx, xs, TL.rulerH - 2, xs, H); ctx.lineWidth = 1;
+  const lbl = fmtTime(we); ctx.font = '800 11px ' + FONT;
+  const tw = ctx.measureText(lbl).width + 18, hx = clamp(xs - tw / 2, 1, W - tw - 1);
+  ctx.fillStyle = C.accent; rrect(ctx, hx, TL.hourY, tw, 20, 6); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(xs - 5, TL.hourY + 20); ctx.lineTo(xs + 5, TL.hourY + 20); ctx.lineTo(xs, TL.hourY + 26); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = C['accent-ink']; ctx.textAlign = 'center'; ctx.fillText(lbl, hx + tw / 2, TL.hourY + 14); ctx.textAlign = 'left';
+}
+
+function drawFlight(ctx, f, X, W, ws, we, nextX) {
+  if (!finite(f) || f.end <= f.start) return;
+  const x0 = X(f.start), x1 = X(f.end);
+  if (x1 < -30 || x0 > W + 30) return;
+  const info = D.info.get(f.id) || {};
+  const bw = Math.max(2, x1 - x0);
+  if (f.status === 'canceled') {
+    const y = TL.canY, h = TL.canH;
+    ctx.globalAlpha = .5; ctx.fillStyle = C.expired; rrect(ctx, x0, y + 4, bw, h - 8, 3); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = C.muted; line(ctx, x0, y + h / 2, x0 + bw, y + h / 2);
+    ctx.font = '600 10px ' + FONT; ctx.fillStyle = C.muted;
+    const tx = Math.max(x0, 0) + 4, t = fitText(ctx, `✕ ${f.student} (canceled)`, Math.min(nextX - 6, x0 + Math.max(bw, 170)) - tx);
+    if (t) halo(ctx, t, tx, y - 1 + h / 2 + 3.5, C.muted);
+    hits.push({ x0, x1: x0 + bw, y0: y, y1: y + h, id: f.id });
+    return;
+  }
+  const y = TL.mainY, h = TL.mainH;
+  ctx.save(); rrect(ctx, x0, y, bw, h, 6); ctx.clip();
+  if (f.type === 'ground') {
+    ctx.globalAlpha = .14; ctx.fillStyle = C.purple; ctx.fillRect(x0, y, bw, h); ctx.globalAlpha = 1;
+    ctx.fillStyle = hatch(ctx, C.purple); ctx.globalAlpha = .45; ctx.fillRect(x0, y, bw, h); ctx.globalAlpha = 1;
+  } else {
+    const col = f.status === 'completed' ? C.completed : C.scheduled;
+    const seg = (a, b, kind) => {
+      if (b <= a) return; const sx = X(a), ex = X(b);
+      if (kind === 'exp') { ctx.globalAlpha = .22; ctx.fillStyle = C.expired; ctx.fillRect(sx, y, ex - sx, h); ctx.globalAlpha = .55; ctx.fillStyle = hatch(ctx, C.expired); ctx.fillRect(sx, y, ex - sx, h); }
+      else if (kind === 'cnt') { ctx.globalAlpha = 1; ctx.fillStyle = col; ctx.fillRect(sx, y, ex - sx, h); }
+      else { ctx.globalAlpha = .26; ctx.fillStyle = col; ctx.fillRect(sx, y, ex - sx, h); }
+      ctx.globalAlpha = 1;
+    };
+    seg(f.start, Math.min(f.end, ws), 'exp');
+    seg(Math.max(f.start, ws), Math.min(f.end, we), 'cnt');
+    seg(Math.max(f.start, we), f.end, 'fut');
+    for (const v of D.viewViol) {
+      const a = Math.max(v.start, f.start), b = Math.min(v.end, f.end);
+      if (b > a) { ctx.fillStyle = hatch(ctx, C.red); ctx.globalAlpha = .9; ctx.fillRect(X(a), y, X(b) - X(a), h); ctx.globalAlpha = 1; ctx.fillStyle = C.red; ctx.fillRect(X(a), y + h - 4, X(b) - X(a), 4); }
+    }
+  }
+  ctx.restore();
+  // border
+  const isV = info.status === 'viol' || D.viewViol.some(v => v.start < f.end && v.end > f.start && f.type !== 'ground');
+  ctx.lineWidth = isV ? 2 : 1.25;
+  ctx.strokeStyle = isV ? C.red : f.type === 'ground' ? C.purple : (f.status === 'completed' ? C.completed : C.scheduled);
+  if (f.status === 'scheduled' || f.type === 'ground') ctx.setLineDash([5, 3]);
+  if (info.overlaps && info.overlaps.length) { ctx.strokeStyle = C.amber; ctx.setLineDash([3, 3]); ctx.lineWidth = 2; }
+  rrect(ctx, x0 + .5, y + .5, bw - 1, h - 1, 6); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+  // labels — may run past a short block into free space (up to the next block), drawn with a halo
+  const limitX = Math.min(nextX - 6, x0 + Math.max(bw, 175));
+  const tx = Math.max(x0, 0) + 7, maxW = limitX - tx - 2;
+  if (maxW > 14) {
+    ctx.save(); ctx.beginPath(); ctx.rect(x0, y, limitX - x0, h); ctx.clip();
+    const warn = (info.overlaps && info.overlaps.length) ? '⚠ ' : '';
+    ctx.font = '700 12.5px ' + FONT;
+    halo(ctx, fitText(ctx, warn + (f.type === 'ground' ? 'GROUND · ' : '') + (f.student || 'Unnamed'), maxW), tx, y + 18);
+    ctx.font = '600 11px ' + FONT;
+    const dur = f.end - f.start;
+    halo(ctx, fitText(ctx, `${fmtDur(dur)} · ${fmtTime(f.start)}–${fmtTime(f.end)}${f.aircraft ? ' · ' + f.aircraft : ''}`, maxW), tx, y + 34);
+    let l3;
+    if (f.type === 'ground') l3 = 'not counted';
+    else {
+      const inW = ovl(f.start, f.end, ws, we);
+      if (inW === dur) l3 = `all ${fmtDur(inW)} in window`;
+      else if (inW > 0) l3 = `${fmtDur(inW)} in window · ${fmtDur(dur - inW)} ${f.end > we && f.start < ws ? 'out' : f.end > we ? 'after cursor' : 'expired'}`;
+      else l3 = f.end <= ws ? 'expired' : 'after selected time';
+      if (info.status === 'viol') l3 = `✕ +${fmtDur(info.excess)} over · ` + l3;
+    }
+    halo(ctx, fitText(ctx, l3, maxW), tx, y + 50, info.status === 'viol' ? C.red : null);
+    ctx.restore();
+  }
+  hits.push({ x0, x1: x0 + bw, y0: y, y1: y + h, id: f.id });
+}
+
+function drawWhatIf(ctx, X, W, ws, we) {
+  const s = st.wi.start, e = s + st.wi.dur, x0 = X(s), x1 = X(e), y = TL.wiY, h = TL.wiH;
+  if (x1 < -20 || x0 > W + 20) return;
+  const ok = D.wi ? D.wi.ok : true, bw = Math.max(4, x1 - x0);
+  ctx.strokeStyle = C.amber; ctx.setLineDash([4, 4]); ctx.globalAlpha = .8;
+  rrect(ctx, x0 + .5, TL.mainY - 3.5, bw - 1, TL.mainH + 7, 7); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+  ctx.save(); rrect(ctx, x0, y, bw, h, 6); ctx.clip();
+  ctx.globalAlpha = .22; ctx.fillStyle = C.amber; ctx.fillRect(x0, y, bw, h);
+  const a = Math.max(s, ws), b = Math.min(e, we);
+  if (b > a) { ctx.globalAlpha = .55; ctx.fillRect(X(a), y, X(b) - X(a), h); }
+  ctx.globalAlpha = 1;
+  for (const v of D.viewViol) { const p = Math.max(v.start, s), q = Math.min(v.end, e); if (q > p) { ctx.fillStyle = hatch(ctx, C.red); ctx.fillRect(X(p), y, X(q) - X(p), h); } }
+  ctx.restore();
+  ctx.strokeStyle = ok ? C.amber : C.red; ctx.lineWidth = 2; ctx.setLineDash([6, 3]);
+  rrect(ctx, x0 + 1, y + 1, bw - 2, h - 2, 6); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+  ctx.fillStyle = ok ? C.amber : C.red;
+  for (let i = 0; i < 3; i++) ctx.fillRect(x0 + bw - 8 + i * 2.5, y + 8, 1.2, h - 16);
+  const tx = Math.max(x0, 0) + 7, lim = x0 + Math.max(bw - 10, 330);
+  ctx.save(); ctx.beginPath(); ctx.rect(x0, y, lim - x0, h); ctx.clip();
+  ctx.font = '700 11.5px ' + FONT;
+  halo(ctx, fitText(ctx, `${ok ? '✓' : '✕'} WHAT-IF · ${st.wi.student || 'Proposed'} · ${fmtDur(st.wi.dur)} · ${fmtTime(s)}–${fmtTime(e)}`, lim - tx - 4), tx, y + 18, ok ? null : C.red);
+  ctx.restore();
+}
+
+/* ---------- graph ---------- */
+function polyPoints(R, a, b) { const pts = [[a, R.at(a)]]; for (let k = R.idx(a) + 1; k < R.bp.length && R.bp[k] < b; k++) pts.push([R.bp[k], R.val[k]]); pts.push([b, R.at(b)]); return pts; }
+let grHover = null;
+function drawGraph() {
+  const W = vw(), H = GR_H, ctx = sizeCanvas(grC, W, H), m = geo.mpp, v0 = viewStart(), v1 = v0 + W * m;
+  const X = t => (t - v0) / m;
+  const top = 26, bot = H - 22;
+  const yMax = Math.max(10 * HOUR, Math.ceil(D.peak * 1.12 / HOUR) * HOUR);
+  const Y = v => bot - (v / yMax) * (bot - top);
+  ctx.clearRect(0, 0, W, H); ctx.fillStyle = C.panel2; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = C.win; ctx.fillRect(X(st.sel - DAY), top, X(st.sel) - X(st.sel - DAY), bot - top);
+  drawTicks(ctx, v0, v1, X, W, top, bot, false);
+  ctx.strokeStyle = C.grid2; ctx.lineWidth = 1;
+  for (let hh = 0; hh <= yMax; hh += 2 * HOUR) { const y = Math.round(Y(hh)) + .5; line(ctx, 0, y, W, y); }
+  const yL = Y(LIMIT);
+  const drawSeries = (R, opts) => {
+    const pts = polyPoints(R, v0 - m, v1 + m);
+    if (opts.fill) {
+      ctx.beginPath(); ctx.moveTo(X(pts[0][0]), bot); for (const [t, v] of pts) ctx.lineTo(X(t), Y(v)); ctx.lineTo(X(pts[pts.length - 1][0]), bot); ctx.closePath();
+      ctx.globalAlpha = .13; ctx.fillStyle = opts.color; ctx.fill(); ctx.globalAlpha = 1;
+    }
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, yL); ctx.clip();
+    ctx.beginPath(); ctx.moveTo(X(pts[0][0]), yL); for (const [t, v] of pts) ctx.lineTo(X(t), Y(v)); ctx.lineTo(X(pts[pts.length - 1][0]), yL); ctx.closePath();
+    ctx.globalAlpha = opts.dash ? .25 : .38; ctx.fillStyle = C.red; ctx.fill(); ctx.globalAlpha = 1; ctx.restore();
+    ctx.beginPath(); pts.forEach(([t, v], i) => i ? ctx.lineTo(X(t), Y(v)) : ctx.moveTo(X(t), Y(v)));
+    ctx.strokeStyle = opts.color; ctx.lineWidth = opts.dash ? 2 : 2.25; if (opts.dash) ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+  };
+  drawSeries(D.Rbase, { color: C.accent, fill: true });
+  if (st.wi.on && D.Rview !== D.Rbase) drawSeries(D.Rview, { color: C.amber, dash: true });
+  ctx.strokeStyle = C.red; ctx.lineWidth = 1.75; line(ctx, 0, Math.round(yL) + .5, W, Math.round(yL) + .5); ctx.lineWidth = 1;
+  // expiry indicators
+  grMarkers = [];
+  ctx.font = '700 9px ' + FONT;
+  for (const iv of D.viewIntervals) {
+    for (const [t, kind] of [[iv.start + DAY, 'begin'], [iv.end + DAY, 'end']]) {
+      if (t < v0 - 10 * m || t > v1 + 10 * m) continue;
+      const x = Math.round(X(t)) + .5;
+      ctx.strokeStyle = kind === 'begin' ? C.muted : C.line2; ctx.setLineDash([2, 3]); ctx.globalAlpha = .7; line(ctx, x, top, x, bot); ctx.setLineDash([]); ctx.globalAlpha = 1;
+      ctx.fillStyle = kind === 'begin' ? C.muted : C.line2;
+      ctx.beginPath(); ctx.moveTo(x - 5, bot + 2); ctx.lineTo(x + 5, bot + 2); ctx.lineTo(x, bot + 9); ctx.closePath(); ctx.fill();
+      grMarkers.push({ x, t, kind, iv });
+    }
+  }
+  for (const v of D.viewViol) {
+    if (v.peakAt < v0 || v.peakAt > v1) continue;
+    ctx.fillStyle = C.red; ctx.font = '800 10.5px ' + FONT; ctx.textAlign = 'center';
+    ctx.fillText(`+${fmtDur(v.peak - LIMIT)}`, X(v.peakAt), Y(v.peak) - 6); ctx.textAlign = 'left';
+  }
+  // cursor
+  const xs = Math.round(X(st.sel)) + .5, vs = D.Rview.at(st.sel);
+  ctx.strokeStyle = C.accent; ctx.lineWidth = 2; line(ctx, xs, top - 6, xs, bot); ctx.lineWidth = 1;
+  const stt = statusOf(vs), sc = { green: C.green, yellow: C.yellow, orange: C.orange, red: C.red }[stt];
+  ctx.fillStyle = sc; ctx.beginPath(); ctx.arc(xs, Y(vs), 5.5, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = C.panel2; ctx.lineWidth = 2; ctx.stroke(); ctx.lineWidth = 1;
+  ctx.font = '800 11px ' + FONT; const lab = fmtDur(vs), lw = ctx.measureText(lab).width + 10;
+  const lx = xs + 8 + lw > W ? xs - 8 - lw : xs + 8;
+  ctx.fillStyle = sc; rrect(ctx, lx, Y(vs) - 20, lw, 16, 4); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(lab, lx + 5, Y(vs) - 8);
+  if (grHover != null) {
+    const xh = Math.round(X(grHover)) + .5; ctx.strokeStyle = C.muted; ctx.setLineDash([3, 3]); line(ctx, xh, top, xh, bot); ctx.setLineDash([]);
+    ctx.fillStyle = C.text; ctx.beginPath(); ctx.arc(xh, Y(D.Rview.at(grHover)), 3.5, 0, Math.PI * 2); ctx.fill();
+  }
+  // axis + title (on top)
+  ctx.font = '700 10px ' + FONT;
+  ctx.fillStyle = C.panel2; ctx.globalAlpha = .85; ctx.fillRect(0, top - 6, 34, bot - top + 12); ctx.globalAlpha = 1;
+  ctx.fillStyle = C.muted;
+  for (let hh = 0; hh <= yMax; hh += 2 * HOUR) ctx.fillText(`${hh / HOUR}h`, 6, Y(hh) + 3.5);
+  ctx.fillStyle = C.red; ctx.fillText('8h', 6, yL + 3.5);
+  ctx.fillStyle = C.text; ctx.font = '700 11px ' + FONT;
+  const title = 'ROLLING 24-HOUR FLIGHT-TRAINING TOTAL';
+  ctx.fillStyle = C.panel2; ctx.fillRect(0, 0, ctx.measureText(title).width + 260, 20);
+  ctx.fillStyle = C.text; ctx.fillText(title, 8, 15);
+  const tw = ctx.measureText(title).width;
+  ctx.font = '600 10px ' + FONT; ctx.fillStyle = C.red; ctx.fillText('— 8:00 limit', 18 + tw, 15);
+  ctx.fillStyle = C.muted; ctx.fillText('▼ prior instruction begins expiring', 90 + tw, 15);
+  if (st.wi.on) { ctx.fillStyle = C.amber; ctx.fillText('- - projected with what-if', 270 + tw, 15); }
+}
+
+/* ---------- dashboard ---------- */
+function tile(id, v, s, cls) {
+  const el = $('#' + id); el.querySelector('.v').innerHTML = v; el.querySelector('.s').innerHTML = s;
+  el.className = 'stat ' + (cls || '');
+}
+const STATUS_TXT = { green: 'WITHIN LIMIT', yellow: 'APPROACHING LIMIT', orange: 'AT LIMIT · COMPLIANT', red: 'OVER LIMIT · VIOLATION' };
+function updateDashboard() {
+  if (!D) return;
+  const t = st.sel, R = D.Rview, tot = R.at(t), stt = statusOf(tot);
+  const circ = 2 * Math.PI * 78, circ2 = 2 * Math.PI * 93, over = Math.max(0, tot - LIMIT);
+  const arc = $('#gArc'); arc.style.strokeDasharray = `${circ * Math.min(tot / LIMIT, 1)} ${circ}`; arc.setAttribute('class', 'g-arc ' + stt);
+  const go = $('#gOver'); go.style.strokeDasharray = `${circ2 * Math.min(over / LIMIT, 1)} ${circ2}`; go.style.display = over > 0 ? '' : 'none';
+  $('#gVal').textContent = fmtDur(tot);
+  const gs = $('#gStatus'); gs.textContent = STATUS_TXT[stt]; gs.className = 'g-status ' + stt;
+  $('#wiBadge').hidden = !(st.wi.on && st.wi.start != null);
+
+  tile('tSel', `${fmtDate(t)} · ${fmtTime(t)}`, `${esc(TZ.abbr(t, S.tz))} · window ${esc(fmtDT(t - DAY))} → ${esc(fmtTime(t))}`, 'accent');
+  tile('tRoll', fmtDurL(tot), `${hoursDec(tot)} of 8.00 h · <b>${STATUS_TXT[stt].toLowerCase()}</b>`, stt);
+  tile('tRem', fmtDurL(Math.max(0, LIMIT - tot)), tot > LIMIT ? `Over the limit by <b>${fmtDurL(tot - LIMIT)}</b>` : tot === LIMIT ? 'Exactly 8:00 counted (permitted)' : 'before this window reaches 8:00', tot > LIMIT ? 'red' : tot === LIMIT ? 'orange' : '');
+
+  const d0 = TZ.dayStart(t, S.tz), d1 = TZ.nextDayStart(t, S.tz);
+  let dayTot = 0; for (const iv of D.viewIntervals) dayTot += ovl(iv.start, iv.end, d0, d1);
+  let dayBefore = 0; for (const iv of D.viewIntervals) dayBefore += ovl(iv.start, iv.end, d0, Math.min(t, d1));
+  tile('tDay', fmtDurL(dayTot), `All counted sessions on ${esc(fmtDate(d0))}${d1 - d0 !== DAY ? ` (a ${fmtDur(d1 - d0)} DST day)` : ''}, including scheduled. ${fmtDur(dayBefore)} before the selected time. For reference only, because the rule is rolling, not calendar-based.`);
+
+  const g = gapToNextBusy(D.viewBusy, t);
+  const reg = maxDurationAt(R, t, LIMIT);
+  const avail = g.inside ? 0 : Math.min(reg, g.gap);
+  let ms;
+  if (g.inside) ms = `Busy: ${esc(nameOf(g.inside))} until ${esc(fmtWhen(g.inside.end, t))}`;
+  else if (g.gap < reg) ms = `Limited by next session: ${esc(nameOf(g.next))} at ${esc(fmtWhen(g.next.start, t))} (the rule alone allows ${fmtDurL(reg)})`;
+  else if (reg === 0) ms = tot > LIMIT ? 'Already over the limit at this time' : 'Window is full and nothing is expiring yet';
+  else if (reg < LIMIT) ms = 'Limited by the 8-hour rule. Expiring instruction and later scheduled flights are included.';
+  else ms = 'The full 8:00 is available';
+  tile('tMax', fmtDurL(avail), ms, avail === 0 ? 'red' : avail < 2 * HOUR ? 'yellow' : 'green');
+
+  const e = findStart(R, MIN, t, { busy: D.viewBusy });
+  if (e == null) tile('tEarly', '—', 'No slot found');
+  else {
+    const ge = gapToNextBusy(D.viewBusy, e), ae = Math.min(maxDurationAt(R, e, LIMIT), ge.gap);
+    tile('tEarly', e === t ? 'Now (selected time)' : esc(fmtWhen(e, t)), `up to <b>${fmtDurL(ae)}</b> of continuous instruction from then${e !== t ? ` (${fmtDur(e - t)} from selected time)` : ''}`, e === t ? 'green' : '');
+  }
+
+  const x = expiryInfo(D.viewIntervals, t);
+  if (x.now) tile('tExp', 'Expiring now', `${esc(nameOf(x.now))}'s ${esc(fmtDT(x.now.start))}–${esc(fmtTime(x.now.end))} session is leaving the window. Fully expired at ${esc(fmtWhen(x.now.end + DAY, t))} (${fmtDur(x.now.end + DAY - t)} from now).`, 'accent');
+  else if (x.next) tile('tExp', esc(fmtWhen(x.next.start + DAY, t)), `${esc(nameOf(x.next))}'s ${esc(fmtDT(x.next.start))} session (${fmtDur(x.next.end - x.next.start)}) begins expiring`);
+  else tile('tExp', '—', 'No counted instruction left to expire');
+
+  const v = D.viewViol.find(v => v.end > t);
+  const total = D.viewViol.length;
+  if (!v) tile('tViol', 'None projected', `from this time forward in the entered schedule${total ? ` (${total} earlier)` : ''}`, 'green');
+  else if (v.start <= t) tile('tViol', 'In violation now', `Over 8:00 since ${esc(fmtWhen(v.start, t))} · peak ${fmtDurL(v.peak)} at ${esc(fmtWhen(v.peakAt, t))}`, 'red');
+  else tile('tViol', `After ${esc(fmtWhen(v.start, t))}`, `Exceeds 8:00 immediately after this time · peak ${fmtDurL(v.peak)} (+${fmtDur(v.peak - LIMIT)})${total > 1 ? ` · ${total} violation periods total` : ''}`, 'red');
+
+  const bv = D.baseViol.length, vc = $('#violCount');
+  vc.textContent = bv ? `${bv} violation period${bv > 1 ? 's' : ''} in log` : (st.flights.length ? 'No violations in log' : '');
+  vc.className = 'badge ' + (bv ? 'red' : st.flights.length ? 'green' : '');
+}
+function updateSelUi() {
+  $('#selReadout').textContent = `${fmtDateY(st.sel)} ${fmtTime(st.sel)} ${TZ.abbr(st.sel, S.tz)}`;
+  const sl = $('#selSlider'); if (document.activeElement !== sl) sl.value = Math.round((st.sel - st.range.start) / MIN);
+  if (document.activeElement !== $('#jumpDate') && document.activeElement !== $('#jumpTime')) { $('#jumpDate').value = TZ.dateStr(st.sel, S.tz); $('#jumpTime').value = TZ.timeStr(st.sel, S.tz); }
+}
+
+/* ---------- timeline interaction ---------- */
+let drag = null;
+const localXY = (e, el) => { const r = el.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+function tlHit(x, y) {
+  if (st.wi.on && st.wi.start != null) {
+    const a = xOf(st.wi.start), b = xOf(st.wi.start + st.wi.dur);
+    if (y >= TL.wiY - 2 && y <= TL.wiY + TL.wiH + 2 && x >= a - 3 && x <= Math.max(b, a + 4) + 6) return { kind: x >= Math.max(b, a + 4) - 10 ? 'wiResize' : 'wiMove' };
+  }
+  if (Math.abs(x - xOf(st.sel)) <= 9 || y < TL.rulerH) return { kind: 'cursor' };
+  for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i]; if (x >= h.x0 && x <= h.x1 && y >= h.y0 && y <= h.y1) return { kind: 'flight', id: h.id }; }
+  return { kind: 'bg' };
+}
+const snapT = (t, mins) => Math.round(t / (mins * MIN)) * mins * MIN;
+function edgeScroll(x) { const W = vw(); if (x < 28) scroller.scrollLeft -= (28 - x) * 1.6; else if (x > W - 28) scroller.scrollLeft += (x - (W - 28)) * 1.6; }
+tlC.addEventListener('touchstart', e => {
+  const t = e.touches[0]; if (!t) return; const { x, y } = localXY(t, tlC); const h = tlHit(x, y);
+  if (h.kind === 'cursor' || h.kind === 'wiMove' || h.kind === 'wiResize') e.preventDefault();
+}, { passive: false });
+tlC.addEventListener('pointerdown', e => {
+  if (e.button && e.button !== 0) return;
+  const { x, y } = localXY(e, tlC), h = tlHit(x, y);
+  drag = { kind: h.kind, id: h.id, x0: x, y0: y, sl0: scroller.scrollLeft, moved: false, type: e.pointerType, wiStart: st.wi.start, wiDur: st.wi.dur };
+  tip.hidden = true;
+  if (h.kind === 'cursor') { setSel(timeAt(x)); tlC.setPointerCapture(e.pointerId); e.preventDefault(); }
+  else if (h.kind === 'wiMove' || h.kind === 'wiResize') { tlC.setPointerCapture(e.pointerId); e.preventDefault(); }
+  else if (e.pointerType === 'mouse') { tlC.setPointerCapture(e.pointerId); }
+});
+tlC.addEventListener('pointermove', e => {
+  const { x, y } = localXY(e, tlC);
+  if (!drag) { tlHover(x, y); return; }
+  const dx = x - drag.x0;
+  if (Math.abs(dx) > 3 || Math.abs(y - drag.y0) > 3) drag.moved = true;
+  if (drag.kind === 'cursor') { edgeScroll(x); setSel(timeAt(x)); }
+  else if (drag.kind === 'wiMove') { edgeScroll(x); st.wi.start = snapT(drag.wiStart + dx * geo.mpp, S.snap); wiChanged(); }
+  else if (drag.kind === 'wiResize') { st.wi.dur = clamp(snapT(drag.wiDur + dx * geo.mpp, S.snap), 5 * MIN, 10 * HOUR); wiChanged(); }
+  else if (drag.type === 'mouse' && drag.moved) { scroller.scrollLeft = drag.sl0 - dx; tlC.style.cursor = 'grabbing'; }
+});
+tlC.addEventListener('pointerup', e => {
+  if (!drag) return; const d = drag; drag = null;
+  if (!d.moved && (d.kind === 'bg' || d.kind === 'flight')) setSel(timeAt(d.x0));
+  if (d.kind === 'wiMove' || d.kind === 'wiResize') { save(); }
+  const { x, y } = localXY(e, tlC); tlHover(x, y);
+});
+tlC.addEventListener('pointercancel', () => { drag = null; });
+tlC.addEventListener('pointerleave', () => { if (!drag) tip.hidden = true; });
+tlC.addEventListener('dblclick', e => {
+  const { x, y } = localXY(e, tlC), h = tlHit(x, y);
+  if (h.kind === 'flight') openDialog('edit', st.flights.find(f => f.id === h.id));
+  else if (h.kind === 'bg') openDialog('add', null, { start: snapT(timeAt(x), 15) });
+});
+function tlHover(x, y) {
+  const h = tlHit(x, y);
+  tlC.style.cursor = h.kind === 'cursor' ? 'ew-resize' : h.kind === 'wiMove' ? 'grab' : h.kind === 'wiResize' ? 'col-resize' : h.kind === 'flight' ? 'pointer' : 'grab';
+  if (h.kind !== 'flight') { tip.hidden = true; return; }
+  const f = st.flights.find(f => f.id === h.id); if (!f) return;
+  const i = D.info.get(f.id) || {}, ws = st.sel - DAY, we = st.sel;
+  let html = `<b>${esc(f.student || 'Unnamed')}</b> · ${f.type === 'ground' ? 'Ground-only' : 'Flight training'} · ${esc(f.status)}${f.aircraft ? ' · ' + esc(f.aircraft) : ''}<br>${esc(fmtDT(f.start))} – ${esc(fmtWhen(f.end, f.start))} (${fmtDur(f.end - f.start)})`;
+  if (i.counts) {
+    html += `<br>In current window: <b>${fmtDur(ovl(f.start, f.end, ws, we))}</b><br>Rolling: departure ${fmtDur(i.dep)} · completion ${fmtDur(i.endT)} · max ${fmtDur(i.max)}`;
+    html += `<br>${i.status === 'viol' ? `<span style="color:var(--red)">✕ Violation: +${fmtDur(i.excess)}, exceeds after ${esc(fmtWhen(i.exceedAt, f.start))}</span>` : i.status === 'limit' ? '✓ Compliant, exactly at the 8:00 limit' : '✓ Compliant'}`;
+  } else html += `<br>Not counted toward §61.195(a)${f.status === 'canceled' ? ' (canceled)' : ' (ground-only)'}`;
+  if (i.problems && i.problems.length) html += `<br><span style="color:var(--amber)">⚠ ${esc(i.problems.join('; '))}</span>`;
+  if (f.notes) html += `<br><i>${esc(f.notes)}</i>`;
+  html += '<br><span class="muted">Double-click to edit</span>';
+  showTip(html, x, y);
+}
+function showTip(html, x, y) {
+  tip.innerHTML = html; tip.hidden = false;
+  const W = vw(), tw = tip.offsetWidth, th = tip.offsetHeight;
+  tip.style.left = clamp(x + 14, 4, W - tw - 4) + 'px';
+  tip.style.top = clamp(y + 14, 4, TL.H + GR_H - th - 4) + 'px';
+}
+/* graph interaction */
+let grDrag = false, grTap = null;
+grC.addEventListener('pointerdown', e => {
+  if (e.button && e.button !== 0) return;
+  const { x, y } = localXY(e, grC);
+  if (e.pointerType === 'mouse') { grDrag = true; setSel(timeAt(x)); grC.setPointerCapture(e.pointerId); }
+  else grTap = { x, y };
+});
+grC.addEventListener('pointermove', e => {
+  const { x, y } = localXY(e, grC);
+  if (grDrag) { edgeScroll(x); setSel(timeAt(x)); }
+  if (grTap && (Math.abs(x - grTap.x) > 6 || Math.abs(y - grTap.y) > 6)) grTap = null;
+  if (e.pointerType === 'mouse') grHoverAt(x, y);
+});
+grC.addEventListener('pointerup', e => { if (grTap) { setSel(timeAt(grTap.x)); grTap = null; } grDrag = false; });
+grC.addEventListener('pointercancel', () => { grTap = null; grDrag = false; });
+grC.addEventListener('pointerleave', () => { grHover = null; if (!drag) tip.hidden = true; schedule('draw'); });
+function grHoverAt(x, y) {
+  const t = timeAt(x); grHover = t;
+  let html = `<b>${esc(fmtDT(t))}</b> ${esc(TZ.abbr(t, S.tz))}<br>Rolling 24-h total: <b>${fmtDurL(D.Rbase.at(t))}</b> (${hoursDec(D.Rbase.at(t))})`;
+  if (st.wi.on && D.Rview !== D.Rbase) html += `<br><span style="color:var(--amber)">With what-if: <b>${fmtDurL(D.Rview.at(t))}</b></span>`;
+  const s = D.Rbase.slopeAfter(t);
+  html += `<br><span class="muted">${s > 0 ? 'Increasing (instruction in progress)' : s < 0 ? 'Decreasing (prior instruction expiring)' : D.Rbase.at(t) > 0 ? 'Constant (accruing = expiring, or idle)' : 'Idle'}</span>`;
+  for (const mk of grMarkers) if (Math.abs(mk.x - x) <= 6) html += `<br>▼ ${esc(nameOf(mk.iv))} (${esc(fmtDT(mk.iv.start))}–${esc(fmtTime(mk.iv.end))}) ${mk.kind === 'begin' ? 'begins expiring' : 'fully expired'} at ${esc(fmtTime(mk.t))}`;
+  showTip(html, x, y + grC.offsetTop);
+  schedule('draw');
+}
+scroller.addEventListener('scroll', () => {
+  if (!st.range) return;
+  const W = vw(), span = st.range.end - st.range.start;
+  if (span < 800 * DAY) {
+    if (scroller.scrollLeft < 30) setRange(TZ.dayStart(st.range.start - 7 * DAY, S.tz), st.range.end);
+    else if (scroller.scrollLeft + W > scroller.scrollWidth - 30) setRange(st.range.start, TZ.nextDayStart(st.range.end + 7 * DAY, S.tz));
+  }
+  schedule('draw');
+}, { passive: true });
+scroller.addEventListener('keydown', e => {
+  const k = e.key;
+  if (k === 'ArrowLeft' || k === 'ArrowRight') {
+    const step = e.altKey ? MIN : e.shiftKey ? HOUR : 15 * MIN;
+    setSel(st.sel + (k === 'ArrowRight' ? step : -step), { follow: true }); e.preventDefault();
+  } else if (k === 'Home') { setSel(Date.now(), { center: true }); e.preventDefault(); }
+});
+new ResizeObserver(() => { if (!st.range) return; const keep = viewStart(); layout(keep); schedule('draw'); }).observe(scroller);
+
+/* ---------- toolbar / selection controls ---------- */
+$$('[data-nav]').forEach(b => b.addEventListener('click', () => {
+  const h = +b.dataset.nav * HOUR;
+  setSel(st.sel + h);
+  const v0 = viewStart(); ensureRange(v0 + h - DAY, v0 + h + vw() * geo.mpp + DAY);
+  scroller.scrollLeft = (viewStart() + h - st.range.start) / geo.mpp;
+}));
+$('#nowBtn').addEventListener('click', () => setSel(Date.now(), { center: true }));
+$$('#zoomGroup .btn').forEach(b => b.addEventListener('click', () => setZoom(+b.dataset.zoom)));
+$('#selSlider').addEventListener('input', e => setSel(st.range.start + (+e.target.value) * MIN, { follow: true }));
+$('#jumpBtn').addEventListener('click', () => {
+  const r = TZ.fromStrings($('#jumpDate').value, $('#jumpTime').value || '00:00', S.tz);
+  if (!r) return toast('Enter a valid date and time.', 'warn');
+  setSel(r.ms, { center: true });
+});
+$$('[data-add]').forEach(b => b.addEventListener('click', () => openDialog('add', null, { start: snapT(st.sel, 15) })));
+
+/* ---------- flight dialog ---------- */
+const dlgEl = $('#fDlg');
+let dlg = { mode: 'add', id: null, eTouched: false, lockDur: null };
+const F = id => $('#' + id);
+function openDialog(mode, f, opts = {}) {
+  dlg = { mode, id: f && (mode === 'edit' || mode === 'resched') ? f.id : null, eTouched: false, lockDur: null };
+  const titles = { add: 'Add flight', edit: 'Edit flight', dup: 'Duplicate flight', resched: 'Reschedule flight' };
+  F('fTitle').textContent = titles[mode];
+  let start, end;
+  if (f) {
+    start = f.start; end = f.end;
+    if (mode === 'dup') {
+      const sd = TZ.addDays(TZ.dateStr(f.start, S.tz), 1), ed = TZ.addDays(TZ.dateStr(f.end, S.tz), 1);
+      start = TZ.fromStrings(sd, TZ.timeStr(f.start, S.tz), S.tz).ms; end = TZ.fromStrings(ed, TZ.timeStr(f.end, S.tz), S.tz).ms;
+    }
+    F('fStudent').value = f.student; F('fAircraft').value = f.aircraft; F('fType').value = f.type; F('fNotes').value = f.notes;
+    F('fStatus').value = mode === 'dup' ? (start > Date.now() ? 'scheduled' : f.status === 'canceled' ? 'scheduled' : f.status) : f.status;
+    dlg.eTouched = TZ.dateStr(end, S.tz) !== TZ.dateStr(start, S.tz) && (end - start) > 12 * HOUR;
+  } else {
+    start = opts.start ?? snapT(st.sel, 15); end = start + (opts.dur ?? 2 * HOUR);
+    F('fStudent').value = opts.student || ''; F('fAircraft').value = ''; F('fType').value = 'flight'; F('fNotes').value = opts.notes || '';
+    F('fStatus').value = end <= Date.now() ? 'completed' : 'scheduled';
+  }
+  F('fSDate').value = TZ.dateStr(start, S.tz); F('fSTime').value = TZ.timeStr(start, S.tz);
+  F('fEDate').value = TZ.dateStr(end, S.tz); F('fETime').value = TZ.timeStr(end, S.tz);
+  if (mode === 'resched') { dlg.lockDur = end - start; }
+  F('fEDate').disabled = F('fETime').disabled = mode === 'resched';
+  F('fSaveAnother').hidden = !(mode === 'add' || mode === 'dup');
+  F('fSave').textContent = mode === 'resched' ? 'Reschedule' : 'Save';
+  F('fTzNote').textContent = `Times are in ${tzNote()}. Duration uses actual elapsed time, so daylight-saving changes are handled. End date moves to the next day on its own when the end time is earlier than the start.${mode === 'resched' ? ' Duration is locked: change the start and the end follows.' : ''}`;
+  validateDialog();
+  if (!dlgEl.open) dlgEl.showModal();
+  setTimeout(() => (mode === 'resched' ? F('fSDate') : F('fStudent')).focus(), 30);
+}
+function autoEnd() {
+  if (dlg.mode === 'resched') {
+    const s = TZ.fromStrings(F('fSDate').value, F('fSTime').value, S.tz);
+    if (s) { const e = s.ms + dlg.lockDur; F('fEDate').value = TZ.dateStr(e, S.tz); F('fETime').value = TZ.timeStr(e, S.tz); }
+    return;
+  }
+  if (dlg.eTouched) return;
+  const sd = F('fSDate').value, stt = F('fSTime').value, et = F('fETime').value;
+  if (!sd || !stt || !et) return;
+  F('fEDate').value = et <= stt ? TZ.addDays(sd, 1) : sd;
+}
+['fSDate', 'fSTime', 'fETime'].forEach(id => F(id).addEventListener('input', () => { autoEnd(); validateDialog(); }));
+F('fEDate').addEventListener('input', () => { dlg.eTouched = true; validateDialog(); });
+['fStudent', 'fType', 'fStatus', 'fAircraft', 'fNotes'].forEach(id => F(id).addEventListener('input', validateDialog));
+F('fCancel').addEventListener('click', () => dlgEl.close());
+F('fSave').addEventListener('click', () => saveDialog(false));
+F('fSaveAnother').addEventListener('click', () => saveDialog(true));
+F('fForm').addEventListener('submit', e => { e.preventDefault(); saveDialog(false); });
+
+function validateDialog() {
+  const errs = [], warns = [], infos = [];
+  const student = F('fStudent').value.trim(), type = F('fType').value, status = F('fStatus').value;
+  const s = TZ.fromStrings(F('fSDate').value, F('fSTime').value, S.tz), e = TZ.fromStrings(F('fEDate').value, F('fETime').value, S.tz);
+  if (!student) errs.push('Student name is required.');
+  if (!s) errs.push('Enter a valid start date and time.');
+  if (!e) errs.push('Enter a valid end date and time.');
+  let flight = null;
+  if (s && e) {
+    if (s.flag === 'nonexistent') errs.push(`${F('fSTime').value} on ${F('fSDate').value} does not exist in ${S.tz} (daylight-saving clocks jump forward). Pick another start time.`);
+    if (e.flag === 'nonexistent') errs.push(`${F('fETime').value} on ${F('fEDate').value} does not exist in ${S.tz} (daylight-saving clocks jump forward). Pick another end time.`);
+    if (s.flag === 'ambiguous') warns.push(`The start time occurs twice on this date (clocks fall back). The first occurrence (${TZ.abbr(s.ms, S.tz)}) is used.`);
+    if (e.flag === 'ambiguous') warns.push(`The end time occurs twice on this date (clocks fall back). The first occurrence (${TZ.abbr(e.ms, S.tz)}) is used.`);
+    const dur = e.ms - s.ms;
+    if (dur <= 0) errs.push('End must be after start.');
+    else {
+      F('fDur').innerHTML = `Duration: <b>${fmtDurL(dur)}</b> (${hoursDec(dur)}) · ${esc(fmtDT(s.ms))} → ${esc(fmtWhen(e.ms, s.ms))}${TZ.dateStr(e.ms, S.tz) !== TZ.dateStr(s.ms, S.tz) ? ' <span class="badge amber">crosses midnight</span>' : ''}`;
+      if (dur > DAY) warns.push('This session is longer than 24 hours. Check the dates.');
+      flight = { student, type, status, start: s.ms, end: e.ms, aircraft: F('fAircraft').value.trim(), notes: F('fNotes').value.trim() };
+      if (status !== 'canceled') {
+        const conf = D.active.filter(a => a.id !== dlg.id && a.start < e.ms && s.ms < a.end);
+        if (conf.length) errs.push('Overlaps another session: ' + conf.map(c => `${esc(c.f.student || 'Unnamed')} (${esc(fmtDT(c.start))}–${esc(fmtWhen(c.end, c.start))})`).join(', ') + '. Overlapping sessions are not allowed.');
+      }
+      if (type === 'flight' && status !== 'canceled') {
+        const others = D.counting.filter(iv => iv.id !== dlg.id);
+        const Rx = new Rolling(others), p = addedPeak(Rx, s.ms, dur), Rn = new Rolling([...others, { start: s.ms, end: e.ms }]);
+        const during = Rn.max(s.ms, e.ms);
+        if (p.value <= LIMIT) infos.push({ cls: 'good', t: `✓ Within the 8-hour limitation. Rolling total peaks at ${fmtDurL(during.value)} during this session${p.value > during.value ? ` and ${fmtDurL(p.value)} later` : ''}.` });
+        else {
+          const v = Rn.violations().find(v => v.end > s.ms && v.start < e.ms + DAY);
+          const own = during.value > LIMIT;
+          warns.push(`${own ? 'This session would exceed' : 'This session pushes a later session over'} the 8-hour limit: rolling total exceeds 8:00 immediately after ${esc(fmtWhen(v ? v.start : p.at, s.ms))} (peak ${fmtDurL(p.value)}, +${fmtDur(p.value - LIMIT)}). You can still save it, and it will be flagged.`);
+        }
+      } else infos.push({ cls: 'info', t: `Not counted toward §61.195(a) (${status === 'canceled' ? 'canceled' : 'ground-only'}).` });
+    }
+  }
+  if (!flight) F('fDur').innerHTML = 'Duration: —';
+  F('fMsgs').innerHTML = errs.map(t => `<div class="msg bad">✕ ${t}</div>`).join('') + warns.map(t => `<div class="msg warn">⚠ ${t}</div>`).join('') + infos.map(i => `<div class="msg ${i.cls}">${i.t}</div>`).join('');
+  F('fSave').disabled = F('fSaveAnother').disabled = errs.length > 0;
+  return { ok: errs.length === 0, flight };
+}
+function saveDialog(another) {
+  const r = validateDialog(); if (!r.ok) return;
+  const f = r.flight;
+  if (dlg.mode === 'edit' || dlg.mode === 'resched') {
+    const i = st.flights.findIndex(x => x.id === dlg.id);
+    if (i >= 0) st.flights[i] = Object.assign({}, st.flights[i], f);
+    toast(dlg.mode === 'resched' ? `Rescheduled ${f.student} to ${fmtDT(f.start)}.` : `Updated ${f.student}.`, 'good');
+  } else {
+    st.flights.push(Object.assign({ id: uid() }, f));
+    toast(`Added ${f.student}: ${fmtDT(f.start)}–${fmtWhen(f.end, f.start)}.`, 'good');
+  }
+  dataChanged();
+  if (another) {
+    openDialog('add', null, { start: f.end, dur: f.end - f.start });
+    F('fStudent').value = ''; F('fAircraft').value = f.aircraft; validateDialog();
+  } else dlgEl.close();
+}
+
+/* ---------- confirm dialog ---------- */
+function confirmBox(title, msg, okText = 'Confirm') {
+  return new Promise(res => {
+    const d = $('#cDlg'); $('#cTitle').textContent = title; $('#cMsg').innerHTML = msg; $('#cYes').textContent = okText;
+    const done = v => { d.close(); $('#cYes').onclick = $('#cNo').onclick = null; d.onclose = null; res(v); };
+    $('#cYes').onclick = () => done(true); $('#cNo').onclick = () => done(false); d.onclose = () => res(false);
+    d.showModal();
+  });
+}
+
+/* ---------- toasts ---------- */
+function toast(msg, kind = '') {
+  const el = document.createElement('div'); el.className = 'toast ' + kind; el.textContent = msg;
+  $('#toasts').appendChild(el); setTimeout(() => el.remove(), 4200);
+}
+
+/* ---------- flight log ---------- */
+const STATUS_ORDER = { viol: 0, invalid: 1, limit: 2, ok: 3, nc: 4 };
+function passFilter(f, i) {
+  const ds = finite(f) ? TZ.dateStr(f.start, S.tz) : '';
+  if (st.filt.from && ds < st.filt.from) return false;
+  if (st.filt.to && ds > st.filt.to) return false;
+  if (st.filt.student && f.student !== st.filt.student) return false;
+  const s = st.filt.status;
+  if (s === 'compliant' && !(i.status === 'ok' || i.status === 'limit')) return false;
+  if (s === 'limit' && i.status !== 'limit') return false;
+  if (s === 'viol' && i.status !== 'viol') return false;
+  if (s === 'nc' && i.status !== 'nc') return false;
+  if (s === 'invalid' && !(i.invalid || i.status === 'invalid')) return false;
+  return true;
+}
+function sortVal(f, i, k) {
+  switch (k) {
+    case 'student': return (f.student || '').toLowerCase();
+    case 'startT': { const p = P(f.start); return p.h * 60 + p.mi; }
+    case 'end': return f.end; case 'dur': return f.end - f.start;
+    case 'dep': return i.counts ? i.dep : -1; case 'endT': return i.counts ? i.endT : -1; case 'max': return i.counts ? i.max : -1;
+    case 'status': return STATUS_ORDER[i.status] ?? 9;
+    default: return f.start;
+  }
+}
+function statusBadge(f, i) {
+  let b;
+  if (i.status === 'viol') b = `<span class="badge red" title="Rolling total exceeds 8:00 during this flight">✕ Violation +${fmtDur(i.excess)}</span><div class="subt">exceeds after ${esc(fmtWhen(i.exceedAt, f.start))}</div>`;
+  else if (i.status === 'limit') b = `<span class="badge orange">✓ At limit (8:00)</span>`;
+  else if (i.status === 'ok') b = `<span class="badge green">✓ Compliant</span>`;
+  else if (i.status === 'nc') b = `<span class="badge">Not counted · ${f.status === 'canceled' ? 'canceled' : 'ground'}</span>`;
+  else b = `<span class="badge amber">⚠ Invalid</span>`;
+  if (i.problems.length) b += `<div class="subt" style="color:var(--amber)">⚠ ${esc(i.problems.join('; '))}</div>`;
+  return b;
+}
+function renderLog() {
+  const rows = st.flights.map(f => ({ f, i: D.info.get(f.id) })).filter(r => passFilter(r.f, r.i));
+  const { key, dir } = st.sort;
+  rows.sort((a, b) => { const x = sortVal(a.f, a.i, key), y = sortVal(b.f, b.i, key); return (x < y ? -1 : x > y ? 1 : a.f.start - b.f.start) * dir; });
+  const tb = $('#logBody');
+  if (!rows.length) tb.innerHTML = `<tr><td colspan="10" class="muted" style="text-align:center;padding:22px">${st.flights.length ? 'No flights match these filters.' : 'No flights yet. Add a flight or load the example schedule.'}</td></tr>`;
+  else tb.innerHTML = rows.map(({ f, i }) => {
+    const v = finite(f) && f.end > f.start;
+    const cls = [i.status === 'viol' ? 'row-viol' : '', i.invalid ? 'row-invalid' : '', i.status === 'nc' ? 'row-nc' : ''].join(' ');
+    const plus = v && TZ.dateStr(f.end, S.tz) !== TZ.dateStr(f.start, S.tz) ? ` <sup title="${esc(fmtDateY(f.end))}">+${Math.round((TZ.dayStart(f.end, S.tz) - TZ.dayStart(f.start, S.tz)) / DAY)}d</sup>` : '';
+    const tags = [
+      f.type === 'ground' ? '<span class="badge purple">Ground only</span>' : '',
+      f.status === 'completed' ? '<span class="badge blue">Completed</span>' : f.status === 'scheduled' ? '<span class="badge teal">Scheduled</span>' : '<span class="badge">Canceled</span>',
+      f.aircraft ? `<span class="mono">${esc(f.aircraft)}</span>` : '', f.notes ? `<span title="${esc(f.notes)}">📝 ${esc(f.notes.length > 40 ? f.notes.slice(0, 40) + '…' : f.notes)}</span>` : ''
+    ].join(' ');
+    return `<tr class="${cls}">
+      <td><button class="linklike" data-act="show" data-id="${esc(f.id)}" title="Show on timeline">${v ? esc(fmtDateY(f.start)) : '—'}</button></td>
+      <td><div class="stu">${esc(f.student || 'Unnamed')}</div><div class="subt">${tags}</div></td>
+      <td class="num">${fmtTime(f.start)}</td><td class="num">${fmtTime(f.end)}${plus}</td><td class="num">${v ? fmtDur(f.end - f.start) : '—'}</td>
+      <td class="num">${i.counts ? fmtDur(i.dep) : '—'}</td><td class="num">${i.counts ? fmtDur(i.endT) : '—'}</td>
+      <td class="num">${i.counts ? `<b style="color:var(--${i.status === 'viol' ? 'red' : i.status === 'limit' ? 'orange' : 'text'})">${fmtDur(i.max)}</b>` : '—'}</td>
+      <td>${statusBadge(f, i)}</td>
+      <td class="actions"><button class="btn sm" data-act="edit" data-id="${esc(f.id)}">Edit</button><button class="btn sm" data-act="dup" data-id="${esc(f.id)}" title="Duplicate (next day)">Duplicate</button><button class="btn sm" data-act="resched" data-id="${esc(f.id)}">Reschedule</button><button class="btn sm danger" data-act="del" data-id="${esc(f.id)}">Delete</button></td>
+    </tr>`;
+  }).join('');
+  $('#logCount').textContent = `${rows.length}${rows.length !== st.flights.length ? ' of ' + st.flights.length : ''} session${st.flights.length === 1 ? '' : 's'}`;
+  $$('th[data-sort]').forEach(th => { const a = th.querySelector('.arrow'); if (a) a.remove(); if (th.dataset.sort === key) th.insertAdjacentHTML('beforeend', ` <span class="arrow">${dir > 0 ? '▲' : '▼'}</span>`); });
+}
+$('#logBody').addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const f = st.flights.find(x => x.id === b.dataset.id); if (!f) return;
+  const act = b.dataset.act;
+  if (act === 'show') { setSel(Math.min(f.end, f.start + DAY), { center: true }); scroller.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  else if (act === 'edit' || act === 'dup' || act === 'resched') openDialog(act, f);
+  else if (act === 'del') {
+    if (await confirmBox('Delete flight?', `Delete <b>${esc(f.student || 'Unnamed')}</b>, ${esc(fmtDT(f.start))}–${esc(fmtWhen(f.end, f.start))}? This can't be undone.`, 'Delete')) {
+      st.flights = st.flights.filter(x => x.id !== f.id); dataChanged(); toast('Flight deleted.', 'good');
+    }
+  }
+});
+$$('th[data-sort]').forEach(th => th.addEventListener('click', () => {
+  const k = th.dataset.sort; st.sort = { key: k, dir: st.sort.key === k ? -st.sort.dir : 1 }; renderLog();
+}));
+$('#flFrom').addEventListener('input', e => { st.filt.from = e.target.value; renderLog(); });
+$('#flTo').addEventListener('input', e => { st.filt.to = e.target.value; renderLog(); });
+$('#flStudent').addEventListener('change', e => { st.filt.student = e.target.value; renderLog(); });
+$('#flStatus').addEventListener('change', e => { st.filt.status = e.target.value; renderLog(); });
+$('#flClear').addEventListener('click', () => { st.filt = { from: '', to: '', student: '', status: '' }; $('#flFrom').value = $('#flTo').value = ''; $('#flStudent').value = ''; $('#flStatus').value = ''; renderLog(); });
+function renderStudentLists() {
+  const names = [...new Set(st.flights.map(f => f.student).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  $('#studentList').innerHTML = names.map(n => `<option value="${esc(n)}">`).join('');
+  const sel = $('#flStudent'), cur = st.filt.student;
+  sel.innerHTML = '<option value="">All students</option>' + names.map(n => `<option${n === cur ? ' selected' : ''}>${esc(n)}</option>`).join('');
+}
+
+/* ---------- earliest-available finder ---------- */
+function finderInputs() {
+  const h = Math.max(0, +$('#fdH').value || 0), m = Math.max(0, +$('#fdM').value || 0);
+  return { student: $('#fdStudent').value.trim() || 'New student', dur: Math.round(h * 60 + m) * MIN, pref: TZ.fromStrings($('#fdDate').value, $('#fdTime').value, S.tz), turn: Math.max(0, Math.round(+$('#fdTurn').value || 0)) * MIN };
+}
+let lastFind = null;
+function runFinder() {
+  const inp = finderInputs(), out = $('#fdOut');
+  if (!(inp.dur > 0)) { out.innerHTML = '<div class="result"><div class="msg bad">Enter a duration greater than zero.</div></div>'; return; }
+  if (inp.dur > LIMIT) { out.innerHTML = '<div class="result"><div class="msg bad">✕ A single session longer than 8:00 can never comply with §61.195(a).</div></div>'; return; }
+  if (!inp.pref) { out.innerHTML = '<div class="result"><div class="msg bad">Enter a preferred start date and time.</div></div>'; return; }
+  const pref = inp.pref.ms, busy = D.active, Rb = D.Rbase;
+  const t = findStart(Rb, inp.dur, pref, { busy, turn: inp.turn });
+  if (t == null) { out.innerHTML = '<div class="result"><div class="msg bad">No compliant slot found.</div></div>'; lastFind = null; return; }
+  const a = analyzeProposal(Rb, D.counting, busy, t, inp.dur);
+  const gEnd = gapToNextBusy(busy, a.end);
+  const cont = Math.min(maxDurationAt(a.Rn, a.end, LIMIT), gEnd.gap);
+  // why not preferred
+  let why = '';
+  if (t !== pref) {
+    const reasons = [];
+    const conf = busy.filter(s => pref > s.start - inp.turn - inp.dur && pref < s.end + inp.turn);
+    if (conf.length) reasons.push(`conflicts with ${conf.map(c => esc(nameOf(c)) + ' (' + esc(fmtWhen(c.start, pref)) + '–' + esc(fmtWhen(c.end, c.start)) + ')').join(', ')}${inp.turn ? ` including the ${inp.turn / MIN}-min turnaround` : ''}`);
+    const pp = addedPeak(Rb, pref, inp.dur);
+    if (pp.value > LIMIT) {
+      const v = new Rolling([...D.counting, { start: pref, end: pref + inp.dur }]).violations().find(v => v.end > pref && v.start < pref + inp.dur + DAY);
+      reasons.push(`the rolling total would exceed 8:00 immediately after ${esc(fmtWhen(v ? v.start : pp.at, pref))} (peak ${fmtDurL(pp.value)})${v && v.start >= pref + inp.dur ? ', during a later scheduled flight' : ''}`);
+    }
+    why = `<div class="msg warn">Preferred ${esc(fmtDT(pref))} is not available: ${reasons.join('; ') || 'not compliant'}.</div>`;
+  }
+  const alts = []; let from = t + inp.dur + inp.turn;
+  for (let k = 0; k < 5; k++) { const x = findStart(Rb, inp.dur, from, { busy, turn: inp.turn }); if (x == null) break; alts.push(x); from = x + inp.dur + inp.turn; }
+  const pre = D.baseViol.filter(v => v.end > pref && v.start < t + inp.dur + DAY);
+  lastFind = { student: inp.student, start: t, dur: inp.dur };
+  out.innerHTML = `<div class="result">
+    ${why}
+    <div class="msg good"><div class="small muted">Earliest compliant start</div><div class="big">${esc(fmtDT(t))} → ${esc(fmtWhen(a.end, t))}</div><div class="small">${esc(inp.student)} · ${fmtDurL(inp.dur)}${t === pref ? ' · preferred time works' : ` · ${fmtDur(t - pref)} after preferred`}</div></div>
+    <dl class="kv">
+      <dt>Corresponding end time</dt><dd>${esc(fmtDT(a.end))}</dd>
+      <dt>Max rolling total during flight</dt><dd>${fmtDurL(a.during.value)} at ${esc(fmtWhen(a.during.at, t))}</dd>
+      <dt>Max rolling total after flight (next 24 h, incl. later students)</dt><dd>${fmtDurL(a.after.value)} at ${esc(fmtWhen(a.after.at, t))}</dd>
+      <dt>Remaining in window at completion</dt><dd>${fmtDurL(a.remainingAtEnd)}</dd>
+      <dt>Could continue immediately after</dt><dd>${fmtDurL(cont)}${gEnd.next && gEnd.gap <= cont ? ` (next session ${esc(nameOf(gEnd.next))} at ${esc(fmtWhen(gEnd.next.start, t))})` : ''}</dd>
+    </dl>
+    ${pre.length ? `<div class="msg warn">⚠ The entered schedule already has ${pre.length} violation period${pre.length > 1 ? 's' : ''} in this range (first after ${esc(fmtDT(pre[0].start))}). Slots whose 24-hour influence would add to an over-limit window are excluded.</div>` : ''}
+    <div class="row"><button class="btn primary" id="fdAdd">Add to schedule</button><button class="btn" id="fdPreview">Preview as what-if</button><button class="btn" id="fdShow">Show on timeline</button></div>
+    ${alts.length ? `<div class="small muted" style="margin-top:4px">Alternative available slots (each checked on its own against the entered schedule):</div><div class="alts">${alts.map(x => `<div class="alt"><span><b>${esc(fmtDT(x))}</b> → ${esc(fmtWhen(x + inp.dur, x))}</span><span class="row"><button class="btn sm" data-alt-add="${x}">Add</button><button class="btn sm" data-alt-wi="${x}">What-if</button></span></div>`).join('')}</div>` : ''}
+  </div>`;
+}
+function addSuggested(start, dur, student, note) {
+  const f = { id: uid(), student, start, end: start + dur, aircraft: '', status: start + dur <= Date.now() ? 'completed' : 'scheduled', type: 'flight', notes: note };
+  const conf = D.active.filter(a => a.start < f.end && f.start < a.end);
+  if (conf.length) return toast('That slot now overlaps another session. Run the search again.', 'bad');
+  st.flights.push(f); dataChanged(); toast(`Added ${student}: ${fmtDT(start)}–${fmtWhen(f.end, start)}.`, 'good');
+  setSel(f.end, { center: true });
+}
+function previewWhatIf(start, dur, student) {
+  st.wi.on = true; st.wi.start = start; st.wi.dur = dur; st.wi.student = student; $('#wiOn').checked = true;
+  wiChanged(); save(); setSel(start + dur, { center: true });
+  $('#wiCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+$('#fdGo').addEventListener('click', runFinder);
+$('#fdUseSel').addEventListener('click', () => { $('#fdDate').value = TZ.dateStr(st.sel, S.tz); $('#fdTime').value = TZ.timeStr(st.sel, S.tz); });
+$('#fdOut').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !lastFind) return;
+  if (b.id === 'fdAdd') { addSuggested(lastFind.start, lastFind.dur, lastFind.student, 'Added from earliest-available finder'); runFinder(); }
+  else if (b.id === 'fdPreview') previewWhatIf(lastFind.start, lastFind.dur, lastFind.student);
+  else if (b.id === 'fdShow') setSel(lastFind.start + lastFind.dur, { center: true });
+  else if (b.dataset.altAdd) { addSuggested(+b.dataset.altAdd, lastFind.dur, lastFind.student, 'Added from earliest-available finder (alternative)'); runFinder(); }
+  else if (b.dataset.altWi) previewWhatIf(+b.dataset.altWi, lastFind.dur, lastFind.student);
+});
+
+/* ---------- what-if ---------- */
+function renderWhatIf() {
+  const w = st.wi, ae = document.activeElement;
+  $('#wiOn').checked = w.on;
+  if (ae !== $('#wiStudent')) $('#wiStudent').value = w.student;
+  $('#wiDur').value = Math.round(w.dur / MIN); $('#wiDurLbl').textContent = fmtDurL(w.dur);
+  if (w.start != null) { if (ae !== $('#wiDate')) $('#wiDate').value = TZ.dateStr(w.start, S.tz); if (ae !== $('#wiTime')) $('#wiTime').value = TZ.timeStr(w.start, S.tz); }
+  const out = $('#wiOut');
+  if (!w.on || w.start == null || !D.wi) { out.innerHTML = '<div class="msg info">Turn on <b>Show proposed flight</b> to test a hypothetical flight against your schedule without saving it.</div>'; return; }
+  const a = D.wi, L = [];
+  const when = ms => esc(fmtWhen(ms, a.t));
+  if (a.conflicts.length) L.push(`<div class="msg bad">✕ Overlaps ${a.conflicts.map(c => `${esc(nameOf(c))} (${when(c.start)}–${when(c.end)})`).join(', ')}. You're already booked then.</div>`);
+  if (a.regOk) L.push('<div class="msg good">✓ This proposed flight remains within the 8-hour limitation.</div>');
+  else {
+    const v = a.viol[0];
+    if (v && v.start <= a.t && D.Rbase.at(a.t) > LIMIT) L.push(`<div class="msg bad">✕ The rolling total is already above 8 hours at the proposed start (over since ${when(v.start)}).</div>`);
+    else L.push(`<div class="msg bad">✕ The rolling total will exceed 8 hours immediately after ${when(v ? v.start : a.peak.at)}.</div>`);
+  }
+  L.push(`<div class="msg ${a.regOk ? 'info' : 'bad'}">Maximum projected instruction: <b>${fmtDurWords(a.peak.value)}</b> at ${when(a.peak.at)}${a.regOk ? '' : `, which exceeds the limit by <b>${fmtDurWords(a.peak.value - LIMIT)}</b>`}.</div>`);
+  if (!a.ok) {
+    const fixes = [];
+    if (a.later != null) fixes.push(`Move this flight to <b>${when(a.later)}</b> to remain compliant with the entered schedule. <button class="btn sm" data-wi-move="${a.later}">Move to ${when(a.later)}</button>`);
+    if (a.earlier != null) fixes.push(`Or move it earlier to <b>${when(a.earlier)}</b>. <button class="btn sm" data-wi-move="${a.earlier}">Move to ${when(a.earlier)}</button>`);
+    if (a.maxDur >= 5 * MIN && a.maxDur < a.dur) fixes.push(`Or shorten it to <b>${fmtDurWords(a.maxDur)}</b> at the current start. <button class="btn sm" data-wi-dur="${a.maxDur}">Shorten</button>`);
+    else if (a.maxDur < 5 * MIN && !a.conflicts.length) fixes.push('No instruction can start at this exact time.');
+    if (fixes.length) L.push(`<div class="msg warn">${fixes.join('<br>')}</div>`);
+  }
+  if (a.affected.length) L.push(`<div class="msg bad">⚠ Would push later scheduled flight${a.affected.length > 1 ? 's' : ''} over the limit: ${a.affected.map(iv => `${esc(nameOf(iv))} (${when(iv.start)})`).join(', ')}.</div>`);
+  L.push(`<dl class="kv"><dt>Proposed</dt><dd>${esc(fmtDT(a.t))} → ${when(a.end)} (${fmtDurL(a.dur)})</dd><dt>Rolling at departure</dt><dd>${fmtDurL(D.Rbase.at(a.t))}</dd><dt>Max during flight</dt><dd>${fmtDurL(a.during.value)}</dd><dt>Max in the 24 h after</dt><dd>${fmtDurL(a.after.value)}</dd><dt>Remaining at completion</dt><dd>${fmtDurL(a.remainingAtEnd)}</dd></dl>`);
+  out.innerHTML = L.join('');
+}
+$('#wiOut').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.wiMove) { st.wi.start = +b.dataset.wiMove; wiChanged(); save(); keepVisible(st.wi.start); }
+  if (b.dataset.wiDur) { st.wi.dur = +b.dataset.wiDur; wiChanged(); save(); }
+});
+$('#wiOn').addEventListener('change', e => {
+  st.wi.on = e.target.checked;
+  if (st.wi.on) {
+    if (st.wi.start == null) st.wi.start = Math.ceil(st.sel / (15 * MIN)) * 15 * MIN;
+    ensureRange(st.wi.start - DAY, st.wi.start + st.wi.dur + DAY);
+    const v0 = viewStart(), span = vw() * geo.mpp;
+    if (st.wi.start + st.wi.dur < v0 || st.wi.start > v0 + span) centerOn(st.wi.start + st.wi.dur / 2);
+  }
+  wiChanged(); save();
+});
+$('#wiStudent').addEventListener('input', e => { st.wi.student = e.target.value; schedule('draw'); save(); });
+$('#wiDur').addEventListener('input', e => { st.wi.dur = (+e.target.value) * MIN; if (st.wi.start == null) st.wi.start = snapT(st.sel, 15); wiChanged(); save(); });
+$('#wiDurMinus').addEventListener('click', () => { st.wi.dur = Math.max(5 * MIN, st.wi.dur - 5 * MIN); wiChanged(); save(); });
+$('#wiDurPlus').addEventListener('click', () => { st.wi.dur = Math.min(10 * HOUR, st.wi.dur + 5 * MIN); wiChanged(); save(); });
+function wiFromInputs() { const r = TZ.fromStrings($('#wiDate').value, $('#wiTime').value, S.tz); if (r) { st.wi.start = r.ms; wiChanged(); keepVisible(r.ms); } }
+$('#wiDate').addEventListener('change', wiFromInputs); $('#wiTime').addEventListener('change', wiFromInputs);
+$('#wiAtSel').addEventListener('click', () => { st.wi.start = st.sel; if (!st.wi.on) { st.wi.on = true; } wiChanged(); save(); });
+$('#wiAdd').addEventListener('click', () => {
+  if (!st.wi.on || st.wi.start == null) return toast('Turn on the what-if flight first.', 'warn');
+  if (D.wi && D.wi.conflicts.length) return toast('The what-if flight overlaps an existing session. Move it first.', 'bad');
+  const s = st.wi.start, d = st.wi.dur, name = st.wi.student || 'Proposed student';
+  st.wi.on = false; recomputeView();
+  addSuggested(s, d, name, 'Added from what-if');
+  renderWhatIf();
+});
+
+/* ---------- CSV ---------- */
+function csvEscape(v) { const s = String(v ?? ''); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+function buildCsv() {
+  const head = ['student', 'date', 'start', 'end_date', 'end', 'duration_hours', 'type', 'status', 'aircraft', 'notes', 'start_utc', 'end_utc', 'time_zone', 'id'];
+  const rows = [...st.flights].sort((a, b) => a.start - b.start).map(f => [f.student, TZ.dateStr(f.start, S.tz), TZ.timeStr(f.start, S.tz), TZ.dateStr(f.end, S.tz), TZ.timeStr(f.end, S.tz), ((f.end - f.start) / HOUR).toFixed(4), f.type, f.status, f.aircraft, f.notes, new Date(f.start).toISOString(), new Date(f.end).toISOString(), S.tz, f.id]);
+  return [head, ...rows].map(r => r.map(csvEscape).join(',')).join('\r\n');
+}
+function parseCsv(text) {
+  const rows = []; let row = [], cell = '', q = false;
+  text = text.replace(/^﻿/, '');
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ',') { row.push(cell); cell = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += ch;
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(c => c.trim() !== ''));
+}
+function normTime(s) {
+  s = String(s || '').trim().toUpperCase(); if (!s) return null;
+  let m = /^(\d{1,2}):?(\d{2})(?::\d{2})?\s*(AM|PM|A|P)?$/.exec(s);
+  if (!m) { m = /^(\d{1,2})\s*(AM|PM|A|P)$/.exec(s); if (m) m = [m[0], m[1], '00', m[2]]; }
+  if (!m) return null;
+  let h = +m[1]; const mi = +m[2], ap = m[3];
+  if (ap) { if (h < 1 || h > 12) return null; h = h % 12 + (ap[0] === 'P' ? 12 : 0); }
+  if (h > 24 || mi > 59) return null;
+  return `${pad2(h)}:${pad2(mi)}`;
+}
+function normDate(s) {
+  s = String(s || '').trim(); let m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
+  if (m) return `${m[1]}-${pad2(+m[2])}-${pad2(+m[3])}`;
+  m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(s);
+  if (m) { const y = m[3].length === 2 ? 2000 + +m[3] : +m[3]; return `${y}-${pad2(+m[1])}-${pad2(+m[2])}`; }
+  return null;
+}
+function importCsv(text) {
+  const rows = parseCsv(text); if (rows.length < 2) throw new Error('No data rows found.');
+  const head = rows[0].map(h => h.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''));
+  const col = (...names) => { for (const n of names) { const i = head.indexOf(n); if (i >= 0) return i; } return -1; };
+  const ci = {
+    student: col('student', 'student_name', 'name'), date: col('date', 'flight_date', 'start_date'), start: col('start', 'start_time', 'instruction_start', 'instruction_start_time'),
+    endDate: col('end_date'), end: col('end', 'end_time', 'instruction_end', 'instruction_end_time'), sUtc: col('start_utc', 'start_iso'), eUtc: col('end_utc', 'end_iso'),
+    status: col('status'), type: col('type', 'session_type'), aircraft: col('aircraft', 'tail', 'tail_number', 'aircraft_tail_number'), notes: col('notes', 'note'), id: col('id'), tz: col('time_zone', 'timezone', 'tz')
+  };
+  const out = [], errors = [];
+  rows.slice(1).forEach((r, k) => {
+    const g = i => i >= 0 ? (r[i] ?? '').trim() : '';
+    let start = null, end = null;
+    const su = g(ci.sUtc), eu = g(ci.eUtc);
+    if (su && eu && !isNaN(Date.parse(su)) && !isNaN(Date.parse(eu))) { start = Date.parse(su); end = Date.parse(eu); }
+    else {
+      const tz = TZ.valid(g(ci.tz)) && g(ci.tz) ? g(ci.tz) : S.tz;
+      const d = normDate(g(ci.date)), s = normTime(g(ci.start)), e = normTime(g(ci.end));
+      if (!d || !s || !e) { errors.push(`Row ${k + 2}: missing or unreadable date/start/end`); return; }
+      const ed = normDate(g(ci.endDate)) || (e <= s ? TZ.addDays(d, 1) : d);
+      const rs = TZ.fromStrings(d, s, tz), re = TZ.fromStrings(ed, e, tz);
+      if (!rs || !re) { errors.push(`Row ${k + 2}: invalid time`); return; }
+      start = rs.ms; end = re.ms;
+    }
+    let status = g(ci.status).toLowerCase(); if (status === 'cancelled') status = 'canceled';
+    if (!['completed', 'scheduled', 'canceled'].includes(status)) status = end <= Date.now() ? 'completed' : 'scheduled';
+    const type = /ground/i.test(g(ci.type)) ? 'ground' : 'flight';
+    out.push(normFlight({ id: g(ci.id) || uid(), student: g(ci.student), start, end, status, type, aircraft: g(ci.aircraft), notes: g(ci.notes) }));
+  });
+  return { flights: out.filter(Boolean), errors };
+}
+/* In the published viewer, files go through the platform's downloads capability;
+   when run locally from the .html file, a normal browser download is used. */
+let dlNs = null;
+try { if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then(d => { dlNs = d; }).catch(() => {}); } catch (e) { /* not in viewer */ }
+async function download(name, text) {
+  if (dlNs) {
+    try { await dlNs.save({ filename: name, data: text }); return 'saved'; }
+    catch (e) { return (e && e.code === 'declined') ? 'declined' : 'failed'; }
+  }
+  // On phones, hand the file to the share sheet (Save to Files, AirDrop, email, Drive...)
+  if (window.matchMedia && matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.share) {
+    try {
+      const file = new File([text], name, { type: 'text/csv' });
+      if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return 'saved'; }
+    } catch (e) { if (e && e.name === 'AbortError') return 'declined'; }
+  }
+  try {
+    const blob = new Blob([text], { type: 'text/csv;charset=utf-8' }), url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000); return 'started';
+  } catch (e) { return 'failed'; }
+}
+$('#exportBtn').addEventListener('click', async () => {
+  if (!st.flights.length) return toast('Nothing to export yet.', 'warn');
+  const r = await download(`cfi-flight-log-${TZ.dateStr(Date.now(), S.tz)}.csv`, buildCsv());
+  if (r === 'saved') toast(`Exported ${st.flights.length} sessions.`, 'good');
+  else if (r === 'started') toast(`Exported ${st.flights.length} sessions. If no download appeared, use Copy CSV.`, 'good');
+  else if (r === 'declined') toast('Export canceled.', 'warn');
+  else { toast('Download isn\'t available here. Use Copy CSV instead.', 'warn'); $('#csvText').value = buildCsv(); $('#csvDlg').showModal(); }
+});
+$('#copyCsvBtn').addEventListener('click', () => { $('#csvText').value = buildCsv(); $('#csvDlg').showModal(); $('#csvText').select(); });
+$('#csvCopy').addEventListener('click', async () => { const t = $('#csvText'); t.select(); try { await navigator.clipboard.writeText(t.value); toast('Copied.', 'good'); } catch (e) { try { document.execCommand('copy'); toast('Copied.', 'good'); } catch (e2) { toast('Select the text and copy it manually.', 'warn'); } } });
+$('#csvClose').addEventListener('click', () => $('#csvDlg').close());
+$('#importFile').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  let res; try { res = importCsv(await file.text()); } catch (err) { return toast('Import failed: ' + err.message, 'bad'); }
+  if (!res.flights.length) return toast('No valid rows found.' + (res.errors.length ? ' ' + res.errors.slice(0, 3).join('; ') : ''), 'bad');
+  const mode = $('#importMode').value;
+  if (mode === 'replace') {
+    if (st.flights.length && !(await confirmBox('Replace all flights?', `This replaces your <b>${st.flights.length}</b> saved sessions with <b>${res.flights.length}</b> imported ones.`, 'Replace'))) return;
+    st.flights = res.flights;
+  } else {
+    const ids = new Set(st.flights.map(f => f.id));
+    for (const f of res.flights) { if (ids.has(f.id)) f.id = uid(); st.flights.push(f); }
+  }
+  dataChanged();
+  const flagged = st.flights.filter(f => D.info.get(f.id).invalid).length;
+  toast(`Imported ${res.flights.length} sessions${res.errors.length ? `, skipped ${res.errors.length} bad rows` : ''}${flagged ? `. ${flagged} flagged as invalid/overlapping. See the log.` : '.'}`, flagged || res.errors.length ? 'warn' : 'good');
+  if (res.flights.length) setSel(Math.max(...res.flights.map(f => f.end)), { center: true });
+});
+
+/* ---------- example / clear ---------- */
+function exampleFlights() {
+  const p = TZ.parts(Date.now(), S.tz);
+  const y = (p.mo === 12 || (p.mo === 11 && p.d === 30)) ? p.y : p.y - 1;
+  const d1 = `${y}-11-30`, d2 = `${y}-12-01`, now = Date.now();
+  const mk = (stu, d, s, e, extra = {}) => {
+    const a = TZ.fromStrings(d, s, S.tz).ms, b = TZ.fromStrings(e <= s ? TZ.addDays(d, 1) : d, e, S.tz).ms;
+    return Object.assign({ id: uid(), student: stu, start: a, end: b, aircraft: '', type: 'flight', status: b <= now ? 'completed' : 'scheduled', notes: '' }, extra);
+  };
+  return {
+    sel: TZ.fromStrings(d2, '08:00', S.tz).ms,
+    flights: [
+      mk('Student A', d1, '08:00', '11:00', { aircraft: 'N4521K' }),
+      mk('Student B', d1, '11:30', '12:30', { type: 'ground', notes: 'Ground briefing, not counted' }),
+      mk('Student B', d1, '13:00', '16:00', { aircraft: 'N4521K' }),
+      mk('Student C', d1, '18:00', '20:00', { aircraft: 'N733PW' }),
+      mk('Student D', d2, '08:00', '11:00', { aircraft: 'N4521K', notes: 'Required test: stays at exactly 8:00' }),
+      mk('Student E', d2, '13:00', '15:00', { status: 'canceled', aircraft: 'N733PW', notes: 'Weather cancel, not counted' })
+    ]
+  };
+}
+function loadExample() { const ex = exampleFlights(); st.flights = ex.flights; dataChanged(); setSel(ex.sel, { center: true }); toast('Example schedule loaded (§9 test case). Selected time set to Dec 1 08:00.', 'good'); }
+$('#exampleBtn').addEventListener('click', async () => {
+  if (st.flights.length && !(await confirmBox('Load example schedule?', `This replaces your <b>${st.flights.length}</b> saved sessions. Export a CSV first if you want to keep them.`, 'Load example'))) return;
+  loadExample();
+});
+$('#clearBtn').addEventListener('click', async () => {
+  if (!st.flights.length) return toast('Nothing to clear.', 'warn');
+  if (!(await confirmBox('Clear all flights?', `Permanently delete all <b>${st.flights.length}</b> sessions from this browser? Export a CSV first if you need a copy.`, 'Clear all'))) return;
+  st.flights = []; dataChanged(); toast('All flights cleared.', 'good');
+});
+
+/* ---------- settings ---------- */
+function fillTz() {
+  const sel = $('#tzSel');
+  const common = ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Phoenix', 'America/Los_Angeles', 'America/Anchorage', 'Pacific/Honolulu', 'America/Puerto_Rico', 'Pacific/Guam', 'UTC'];
+  let all = [];
+  try { all = Intl.supportedValuesOf('timeZone'); } catch (e) { all = ['Europe/London', 'Europe/Berlin', 'Asia/Tokyo', 'Australia/Sydney', 'Asia/Kolkata']; }
+  if (!all.includes('UTC')) all = all.concat('UTC');
+  const set = new Set([...common, ...all, S.tz]);
+  const opt = z => `<option value="${esc(z)}"${z === S.tz ? ' selected' : ''}>${esc(z.replace(/_/g, ' '))}</option>`;
+  sel.innerHTML = `<optgroup label="Common">${common.filter(z => TZ.valid(z)).map(opt).join('')}</optgroup><optgroup label="All time zones">${[...set].filter(z => !common.includes(z)).sort().map(opt).join('')}</optgroup>`;
+  sel.value = S.tz;
+}
+$('#tzSel').addEventListener('change', e => {
+  if (!TZ.valid(e.target.value)) return;
+  const keep = viewStart(); S.tz = e.target.value; save();
+  recomputeBase(); renderLog(); layout(keep); schedule('draw', 'dash', 'wi');
+  $('#fdOut').innerHTML = '';
+  toast(`Displaying times in ${S.tz}. Flights keep their actual instants.`, 'good');
+});
+$('#fmtSel').addEventListener('change', e => { S.timeFmt = e.target.value; save(); recomputeBase(); renderLog(); layout(viewStart()); schedule('draw', 'dash', 'wi'); });
+function applyTheme() { document.documentElement.dataset.theme = S.theme; $('#themeLbl').textContent = S.theme === 'dark' ? 'Light' : 'Dark'; readColors(); schedule('draw'); }
+$('#themeBtn').addEventListener('click', () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; save(); applyTheme(); });
+$('#snapSel').addEventListener('change', e => { S.snap = +e.target.value; save(); });
+
+/* ---------- tests ---------- */
+function renderTests() {
+  const r = runTests(), n = r.filter(t => t.pass).length;
+  const b = $('#testSummary'); b.textContent = `${n}/${r.length} passed`; b.className = 'badge ' + (n === r.length ? 'green' : 'red');
+  $('#testList').innerHTML = r.map(t => `<div class="test"><span class="${t.pass ? 'ok' : 'no'}">${t.pass ? '✓' : '✕'}</span><div><div>${esc(t.name)}</div><div class="d">${esc(t.detail)}</div></div></div>`).join('');
+  return r;
+}
+$('#testBtn').addEventListener('click', () => { const r = renderTests(); toast(`${r.filter(t => t.pass).length}/${r.length} calculation tests passed.`, r.every(t => t.pass) ? 'good' : 'bad'); });
+
+/* ---------- init ---------- */
+function init() {
+  const had = load();
+  applyTheme(); fillTz();
+  $('#fmtSel').value = S.timeFmt; $('#snapSel').value = String(S.snap);
+  $$('#zoomGroup .btn').forEach(b => b.classList.toggle('active', +b.dataset.zoom === S.zoom));
+  let first = false;
+  if (!had) { const ex = exampleFlights(); st.flights = ex.flights; st.sel = ex.sel; first = true; }
+  recomputeBase(); initRange();
+  renderLog(); renderStudentLists(); renderWhatIf(); renderTests();
+  $('#fdDate').value = TZ.dateStr(st.sel, S.tz); $('#fdTime').value = TZ.timeStr(st.sel, S.tz);
+  centerOn(st.sel);
+  schedule('draw', 'dash', 'wi');
+  save();
+  if (first) setTimeout(() => toast('Welcome! The §9 example schedule is loaded so you can explore. Use Clear all to start fresh.', 'good'), 400);
+  setInterval(() => schedule('draw'), 30000);
+}
+init();
+
+</script>
+<script>
+(function () {
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+})();
+</script>
+</body>
+</html>
